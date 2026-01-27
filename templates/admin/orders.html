@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Orders Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Orders Management</h1>
+            <div class="header-actions">
+                <button onclick="exportData('orders')" class="export-btn">
+                    <i class="fas fa-download"></i>
+                    Export Orders
+                </button>
+                <a href="/" target="_blank" class="view-site-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Site
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <!-- Filters -->
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select id="statusFilter">
+                        <option value="">All</option>
+                        <option value="preparing">Preparing</option>
+                        <option value="on-the-way">On the way</option>
+                        <option value="delivered">Delivered</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Meal Type:</label>
+                    <select id="mealTypeFilter">
+                        <option value="">All</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Search:</label>
+                    <input type="text" id="searchInput" placeholder="Search by order ID, customer name...">
+                </div>
+            </div>
+            
+            <!-- Orders Table -->
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Contact</th>
+                            <th>Items</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Meal Type</th>
+                            <th>Order Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr data-status="{{ order.status }}" data-meal-type="{{ order.meal_type }}">
+                            <td>{{ order._id }}</td>
+                            <td>
+                                <div class="customer-info">
+                                    <strong>{{ order.user_name }}</strong>
+                                    <br>
+                                    <small>{{ order.delivery_address }}</small>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="contact-info">
+                                    <div><i class="fas fa-envelope"></i> {{ order.user_email }}</div>
+                                    <div><i class="fas fa-phone"></i> {{ order.user_phone }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="order-items">
+                                    {% for item in order.order_items %}
+                                    <div class="order-item">
+                                        {{ item.name }} ({{ item.quantity }})
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td>₹{{ order.total_amount }}</td>
+                            <td>
+                                <span class="status-badge status-{{ order.status }}">
+                                    {{ order.status.title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="meal-type-badge meal-{{ order.meal_type }}">
+                                    {{ order.meal_type.title() }}
+                                </span>
+                            </td>
+                            <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <select onchange="updateOrderStatus('{{ order._id }}', this.value)" class="status-select">
+                                        <option value="preparing" {% if order.status == 'preparing' %}selected{% endif %}>Preparing</option>
+                                        <option value="on-the-way" {% if order.status == 'on-the-way' %}selected{% endif %}>On the way</option>
+                                        <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>Delivered</option>
+                                    </select>
+                                    <button onclick="viewOrderDetails('{{ order._id }}')" class="view-btn">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Order Details Modal -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Order Details</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="orderDetails">
+                <!-- Order details will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        // Order-specific JavaScript
+        function viewOrderDetails(orderId) {
+            // Find the order data
+            const tableRows = document.querySelectorAll('.admin-table tbody tr');
+            let orderRow = null;
+            
+            for (let row of tableRows) {
+                const firstCell = row.querySelector('td:first-child');
+                if (firstCell && firstCell.textContent.trim() === orderId) {
+                    orderRow = row;
+                    break;
+                }
+            }
+            
+            if (orderRow) {
+                // Extract order data from the table row
+                const cells = orderRow.querySelectorAll('td');
+                const orderData = {
+                    id: cells[0].textContent,
+                    customer: cells[1].textContent.trim(),
+                    contact: cells[2].textContent.trim(),
+                    items: cells[3].textContent.trim(),
+                    amount: cells[4].textContent,
+                    status: cells[5].textContent.trim(),
+                    mealType: cells[6].textContent.trim(),
+                    date: cells[7].textContent
+                };
+                
+                // Populate modal
+                document.getElementById('orderDetails').innerHTML = `
+                    <div class="order-details">
+                        <div class="detail-section">
+                            <h3>Order Information</h3>
+                            <p><strong>Order ID:</strong> ${orderData.id}</p>
+                            <p><strong>Status:</strong> ${orderData.status}</p>
+                            <p><strong>Meal Type:</strong> ${orderData.mealType}</p>
+                            <p><strong>Order Date:</strong> ${orderData.date}</p>
+                            <p><strong>Total Amount:</strong> ${orderData.amount}</p>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h3>Customer Information</h3>
+                            <p><strong>Name:</strong> ${orderData.customer.split('\n')[0]}</p>
+                            <p><strong>Address:</strong> ${orderData.customer.split('\n')[1] || 'N/A'}</p>
+                            <p><strong>Contact:</strong> ${orderData.contact}</p>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h3>Order Items</h3>
+                            <p>${orderData.items}</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Show modal
+                document.getElementById('orderModal').style.display = 'block';
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('orderModal').style.display = 'none';
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('orderModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // Initialize filters
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusFilter = document.getElementById('statusFilter');
+            const mealTypeFilter = document.getElementById('mealTypeFilter');
+            const searchInput = document.getElementById('searchInput');
+            
+            function applyFilters() {
+                const selectedStatus = statusFilter.value;
+                const selectedMealType = mealTypeFilter.value;
+                const searchTerm = searchInput.value.toLowerCase();
+                
+                const tableRows = document.querySelectorAll('.admin-table tbody tr');
+                
+                tableRows.forEach(row => {
+                    const status = row.getAttribute('data-status');
+                    const mealType = row.getAttribute('data-meal-type');
+                    const text = row.textContent.toLowerCase();
+                    
+                    let showRow = true;
+                    
+                    if (selectedStatus && status !== selectedStatus) {
+                        showRow = false;
+                    }
+                    
+                    if (selectedMealType && mealType !== selectedMealType) {
+                        showRow = false;
+                    }
+                    
+                    if (searchTerm && !text.includes(searchTerm)) {
+                        showRow = false;
+                    }
+                    
+                    row.style.display = showRow ? 'table-row' : 'none';
+                });
+            }
+            
+            if (statusFilter) statusFilter.addEventListener('change', applyFilters);
+            if (mealTypeFilter) mealTypeFilter.addEventListener('change', applyFilters);
+            if (searchInput) searchInput.addEventListener('input', applyFilters);
+        });
+    </script>
+    
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            color: #2c3e50;
+        }
+        
+        .close {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close:hover {
+            color: #333;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+        }
+        
+        .order-details {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .detail-section h3 {
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .detail-section p {
+            margin: 0.3rem 0;
+            color: #555;
+        }
+        
+        .status-select {
+            padding: 0.3rem 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        .view-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+        
+        .view-btn:hover {
+            background: #2980b9;
+        }
+        
+        .export-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .export-btn:hover {
+            background: #229954;
+        }
+        
+        .customer-info, .contact-info {
+            font-size: 0.9rem;
+        }
+        
+        .order-items {
+            font-size: 0.9rem;
+        }
+        
+        .order-item {
+            margin: 0.2rem 0;
+        }
+    </style>
+</body>
+</html>

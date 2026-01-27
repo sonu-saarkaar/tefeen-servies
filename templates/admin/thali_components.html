@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Thali Components Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Thali Components Management</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin_add_thali_component') }}" class="add-btn">
+                    <i class="fas fa-plus"></i>
+                    Add Component
+                </a>
+                <a href="/" target="_blank" class="view-site-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Site
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Quantity Options</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for component in components %}
+                        <tr>
+                            <td>
+                                <img src="{{ component.image_url }}" alt="{{ component.name }}" 
+                                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"
+                                     onerror="this.src='/static/images/food-placeholder.svg'">
+                            </td>
+                            <td>
+                                <strong>{{ component.name }}</strong>
+                                <br>
+                                <small style="color: #666;">{{ component.description }}</small>
+                            </td>
+                            <td>{{ component.category }}</td>
+                            <td>₹{{ component.base_price }}</td>
+                            <td>
+                                {% if component.is_customizable_quantity %}
+                                    <span class="badge badge-info">
+                                        {{ component.default_quantity }}{{ component.quantity_unit }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge">Fixed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if component.is_available %}
+                                    <span class="badge badge-success">Available</span>
+                                {% else %}
+                                    <span class="badge badge-danger">Unavailable</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="{{ url_for('admin_edit_thali_component', component_id=component._id) }}" 
+                                       class="edit-btn" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin_delete_thali_component', component_id=component._id) }}" 
+                                       class="delete-btn" 
+                                       onclick="return confirm('Are you sure you want to delete this component?')" 
+                                       title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem;">
+                                No thali components found. <a href="{{ url_for('admin_add_thali_component') }}">Add one now</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
+
+

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile - Tefeen Service</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="sun-icon">
+                    {% if meal_type == 'lunch' %}
+                        <i class="fas fa-sun"></i>
+                    {% else %}
+                        <i class="fas fa-moon"></i>
+                    {% endif %}
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        <span class="meal-time">Edit Profile</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/profile?meal_type={{ meal_type }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> Back to Profile
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Edit Profile Content -->
+    <main class="edit-profile-main">
+        <div class="edit-profile-container">
+            <div class="edit-profile-header">
+                <h2>Edit Profile</h2>
+                <p>Update your personal information</p>
+            </div>
+
+            <form class="edit-profile-form" method="POST">
+                <div class="form-group">
+                    <label for="name">Name *</label>
+                    <input type="text" id="name" name="name" value="{{ user.name }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" value="{{ user.email }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone *</label>
+                    <input type="text" id="phone" name="phone" value="{{ user.phone }}" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="save-btn">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                    <a href="/profile?meal_type={{ meal_type }}" class="cancel-btn">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

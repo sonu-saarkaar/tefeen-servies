@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Preferences - Tefeen Service</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="sun-icon">
+                    {% if meal_type == 'lunch' %}
+                        <i class="fas fa-sun"></i>
+                    {% else %}
+                        <i class="fas fa-moon"></i>
+                    {% endif %}
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        <span class="meal-time">Food Preferences</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/profile?meal_type={{ meal_type }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> Back to Profile
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Food Preferences Content -->
+    <main class="preferences-main">
+        <div class="container">
+            <div class="preferences-container">
+                <div class="preferences-header">
+                    <h2>Food Preferences</h2>
+                    <p>Customize your food preferences to get better recommendations</p>
+                </div>
+
+                <form class="preferences-form" method="POST">
+                    <div class="preference-section">
+                        <h3>Dietary Preferences</h3>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="veg" {% if user.preferences.veg %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                <span class="label-text">Vegetarian</span>
+                            </label>
+                            <p class="help-text">Check this if you prefer vegetarian food</p>
+                        </div>
+                    </div>
+
+                    <div class="preference-section">
+                        <h3>Favorite Cuisines</h3>
+                        <div class="cuisine-options">
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="favorite_cuisines" value="punjabi" 
+                                           {% if 'punjabi' in user.preferences.favorite_cuisines %}checked{% endif %}>
+                                    <span class="checkmark"></span>
+                                    <span class="label-text">Punjabi</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="favorite_cuisines" value="south-indian" 
+                                           {% if 'south-indian' in user.preferences.favorite_cuisines %}checked{% endif %}>
+                                    <span class="checkmark"></span>
+                                    <span class="label-text">South Indian</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="favorite_cuisines" value="gujarati" 
+                                           {% if 'gujarati' in user.preferences.favorite_cuisines %}checked{% endif %}>
+                                    <span class="checkmark"></span>
+                                    <span class="label-text">Gujarati</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="favorite_cuisines" value="north-indian" 
+                                           {% if 'north-indian' in user.preferences.favorite_cuisines %}checked{% endif %}>
+                                    <span class="checkmark"></span>
+                                    <span class="label-text">North Indian</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="favorite_cuisines" value="chinese" 
+                                           {% if 'chinese' in user.preferences.favorite_cuisines %}checked{% endif %}>
+                                    <span class="checkmark"></span>
+                                    <span class="label-text">Chinese</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="favorite_cuisines" value="italian" 
+                                           {% if 'italian' in user.preferences.favorite_cuisines %}checked{% endif %}>
+                                    <span class="checkmark"></span>
+                                    <span class="label-text">Italian</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preference-section">
+                        <h3>Allergies & Dietary Restrictions</h3>
+                        <div class="form-group">
+                            <label for="allergies">Allergies (comma-separated)</label>
+                            <input type="text" id="allergies" name="allergies" 
+                                   value="{{ user.preferences.allergies | join(', ') }}" 
+                                   placeholder="e.g., nuts, dairy, gluten">
+                            <p class="help-text">List any food allergies or dietary restrictions</p>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="save-btn">
+                            <i class="fas fa-save"></i> Save Preferences
+                        </button>
+                        <a href="/profile?meal_type={{ meal_type }}" class="cancel-btn">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Users Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Users Management</h1>
+            <div class="header-actions">
+                <button onclick="exportData('users')" class="export-btn">
+                    <i class="fas fa-download"></i>
+                    Export Users
+                </button>
+                <a href="/" target="_blank" class="view-site-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Site
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <!-- Filters -->
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label>Search:</label>
+                    <input type="text" id="searchInput" placeholder="Search by name, email, phone...">
+                </div>
+                
+                <div class="filter-group">
+                    <label>Sort by:</label>
+                    <select id="sortBy">
+                        <option value="name">Name</option>
+                        <option value="email">Email</option>
+                        <option value="total_orders">Total Orders</option>
+                        <option value="total_spent">Total Spent</option>
+                        <option value="created_at">Join Date</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Users Table -->
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Preferences</th>
+                            <th>Total Orders</th>
+                            <th>Total Spent</th>
+                            <th>Join Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user._id }}</td>
+                            <td>
+                                <div class="user-info">
+                                    <strong>{{ user.name }}</strong>
+                                </div>
+                            </td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.phone }}</td>
+                            <td>
+                                <div class="user-preferences">
+                                    <div class="preference-item">
+                                        <span class="preference-label">Diet:</span>
+                                        <span class="preference-value {{ 'veg' if user.preferences.veg else 'non-veg' }}">
+                                            {{ 'Vegetarian' if user.preferences.veg else 'Non-Vegetarian' }}
+                                        </span>
+                                    </div>
+                                    <div class="preference-item">
+                                        <span class="preference-label">Favorites:</span>
+                                        <span class="preference-value">
+                                            {{ user.preferences.favorite_cuisines|join(', ') }}
+                                        </span>
+                                    </div>
+                                    {% if user.preferences.allergies %}
+                                    <div class="preference-item">
+                                        <span class="preference-label">Allergies:</span>
+                                        <span class="preference-value">
+                                            {{ user.preferences.allergies|join(', ') }}
+                                        </span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="order-count">{{ user.total_orders }}</span>
+                            </td>
+                            <td>₹{{ user.total_spent }}</td>
+                            <td>{{ user.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button onclick="viewUserDetails('{{ user._id }}')" class="view-btn">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button onclick="editUserPreferences('{{ user._id }}')" class="edit-btn">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    
+    <!-- User Details Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>User Details</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="userDetails">
+                <!-- User details will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        // User-specific JavaScript
+        function viewUserDetails(userId) {
+            // Find the user data from the table
+            const tableRows = document.querySelectorAll('.admin-table tbody tr');
+            let userRow = null;
+            
+            for (let row of tableRows) {
+                const firstCell = row.querySelector('td:first-child');
+                if (firstCell && firstCell.textContent.trim() === userId) {
+                    userRow = row;
+                    break;
+                }
+            }
+            
+            if (userRow) {
+                const cells = userRow.querySelectorAll('td');
+                const userData = {
+                    id: cells[0].textContent,
+                    name: cells[1].textContent.trim(),
+                    email: cells[2].textContent,
+                    phone: cells[3].textContent,
+                    preferences: cells[4].textContent.trim(),
+                    totalOrders: cells[5].textContent,
+                    totalSpent: cells[6].textContent,
+                    joinDate: cells[7].textContent
+                };
+                
+                // Populate modal
+                document.getElementById('userDetails').innerHTML = `
+                    <div class="user-details">
+                        <div class="detail-section">
+                            <h3>Basic Information</h3>
+                            <p><strong>User ID:</strong> ${userData.id}</p>
+                            <p><strong>Name:</strong> ${userData.name}</p>
+                            <p><strong>Email:</strong> ${userData.email}</p>
+                            <p><strong>Phone:</strong> ${userData.phone}</p>
+                            <p><strong>Join Date:</strong> ${userData.joinDate}</p>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h3>Order Statistics</h3>
+                            <p><strong>Total Orders:</strong> ${userData.totalOrders}</p>
+                            <p><strong>Total Spent:</strong> ${userData.totalSpent}</p>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h3>Preferences</h3>
+                            <div class="preferences-display">
+                                ${userData.preferences}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Show modal
+                document.getElementById('userModal').style.display = 'block';
+            }
+        }
+        
+        function editUserPreferences(userId) {
+            // This would typically open an edit form
+            alert('Edit user preferences functionality would be implemented here');
+        }
+        
+        function closeModal() {
+            document.getElementById('userModal').style.display = 'none';
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('userModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // Initialize search and sorting
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            const sortBy = document.getElementById('sortBy');
+            
+            function applyFilters() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const tableRows = document.querySelectorAll('.admin-table tbody tr');
+                
+                tableRows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? 'table-row' : 'none';
+                });
+            }
+            
+            if (searchInput) {
+                searchInput.addEventListener('input', applyFilters);
+            }
+            
+            if (sortBy) {
+                sortBy.addEventListener('change', function() {
+                    // Sort functionality would be implemented here
+                    console.log('Sort by:', this.value);
+                });
+            }
+        });
+    </script>
+    
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            color: #2c3e50;
+        }
+        
+        .close {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close:hover {
+            color: #333;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+        }
+        
+        .user-details {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .detail-section h3 {
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .detail-section p {
+            margin: 0.3rem 0;
+            color: #555;
+        }
+        
+        .user-preferences {
+            font-size: 0.9rem;
+        }
+        
+        .preference-item {
+            margin: 0.3rem 0;
+        }
+        
+        .preference-label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .preference-value {
+            color: #555;
+        }
+        
+        .preference-value.veg {
+            color: #27ae60;
+        }
+        
+        .preference-value.non-veg {
+            color: #e74c3c;
+        }
+        
+        .order-count {
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        .view-btn, .edit-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+        
+        .edit-btn {
+            background: #f39c12;
+        }
+        
+        .view-btn:hover {
+            background: #2980b9;
+        }
+        
+        .edit-btn:hover {
+            background: #e67e22;
+        }
+        
+        .export-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .export-btn:hover {
+            background: #229954;
+        }
+    </style>
+</body>
+</html>

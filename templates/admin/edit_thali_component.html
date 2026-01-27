@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Edit Thali Component</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Edit Thali Component</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin_thali_components') }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Components
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <div class="form-container">
+                <form method="POST" class="admin-form" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Component Name *</label>
+                            <input type="text" id="name" name="name" value="{{ component.name }}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="category">Category *</label>
+                            <select id="category" name="category" required>
+                                <option value="">Select Category</option>
+                                <option value="Sabji" {% if component.category == 'Sabji' %}selected{% endif %}>Sabji</option>
+                                <option value="Rice" {% if component.category == 'Rice' %}selected{% endif %}>Rice</option>
+                                <option value="Roti" {% if component.category == 'Roti' %}selected{% endif %}>Roti</option>
+                                <option value="Daal" {% if component.category == 'Daal' %}selected{% endif %}>Daal</option>
+                                <option value="Salad" {% if component.category == 'Salad' %}selected{% endif %}>Salad</option>
+                                <option value="Side" {% if component.category == 'Side' %}selected{% endif %}>Side</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description *</label>
+                        <textarea id="description" name="description" rows="3" required>{{ component.description }}</textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="base_price">Base Price (₹) *</label>
+                            <input type="number" id="base_price" name="base_price" step="0.01" min="0" value="{{ component.base_price }}" required>
+                            <small class="form-hint">Price per unit (e.g., per 100gm for rice, per piece for roti)</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_customizable_quantity" name="is_customizable_quantity" 
+                                       {% if component.is_customizable_quantity %}checked{% endif %} onchange="toggleQuantityFields()">
+                                <span class="checkmark"></span>
+                                Customizable Quantity
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row" id="quantityFields" style="display: {% if component.is_customizable_quantity %}grid{% else %}none{% endif %};">
+                        <div class="form-group">
+                            <label for="quantity_unit">Quantity Unit</label>
+                            <select id="quantity_unit" name="quantity_unit">
+                                <option value="gm" {% if component.quantity_unit == 'gm' %}selected{% endif %}>Grams (gm)</option>
+                                <option value="pics" {% if component.quantity_unit == 'pics' %}selected{% endif %}>Pieces (pics)</option>
+                                <option value="kg" {% if component.quantity_unit == 'kg' %}selected{% endif %}>Kilograms (kg)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="default_quantity">Default Quantity</label>
+                            <input type="number" id="default_quantity" name="default_quantity" step="0.01" min="0" 
+                                   value="{{ component.default_quantity }}">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="component_image">Component Image</label>
+                        {% if component.image_url %}
+                        <div class="current-image-preview">
+                            <img src="{{ component.image_url }}" alt="Current image" id="currentImagePreview" onerror="this.style.display='none'">
+                            <p class="current-image-label">Current Image</p>
+                        </div>
+                        {% endif %}
+                        <div class="drag-drop-upload" id="dragDropArea">
+                            <input type="file" id="component_image" name="component_image" accept="image/*" onchange="handleImageUpload(this)" style="display: none;">
+                            <div class="drag-drop-content" id="dragDropContent" onclick="document.getElementById('component_image').click()">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Drag & drop new image here or <span class="upload-link">click to browse</span></p>
+                                <small>Supports: JPG, PNG, GIF (Max 5MB)</small>
+                            </div>
+                            <div id="imagePreviewContainer" class="image-preview-container"></div>
+                        </div>
+                        <div class="image-url-option">
+                            <span class="upload-hint">or</span>
+                            <input type="url" id="image_url" name="image_url" value="{{ component.image_url }}" placeholder="Enter image URL" onblur="previewImageFromUrl(this.value)">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_veg" name="is_veg" {% if component.is_veg %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                Vegetarian
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_available" name="is_available" {% if component.is_available %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                Available
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn">
+                            <i class="fas fa-save"></i>
+                            Update Component
+                        </button>
+                        <a href="{{ url_for('admin_thali_components') }}" class="cancel-btn">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        // Drag and drop functionality
+        const dragDropArea = document.getElementById('dragDropArea');
+        const fileInput = document.getElementById('component_image');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dragDropArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        const dragDropContent = document.getElementById('dragDropContent');
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dragDropArea.addEventListener(eventName, () => {
+                if (dragDropContent) dragDropContent.classList.add('drag-over');
+            }, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dragDropArea.addEventListener(eventName, () => {
+                if (dragDropContent) dragDropContent.classList.remove('drag-over');
+            }, false);
+        });
+        
+        dragDropArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleImageUpload(fileInput);
+            }
+        }
+        
+        function toggleQuantityFields() {
+            const checkbox = document.getElementById('is_customizable_quantity');
+            const quantityFields = document.getElementById('quantityFields');
+            if (checkbox.checked) {
+                quantityFields.style.display = 'grid';
+            } else {
+                quantityFields.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
+

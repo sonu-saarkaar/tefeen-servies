@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - {% if meal_type == 'lunch' %}Lunch{% else %}Dinner{% endif %} Orders</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header Section -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="sun-icon">
+                    {% if meal_type == 'lunch' %}
+                        <i class="fas fa-sun"></i>
+                    {% else %}
+                        <i class="fas fa-moon"></i>
+                    {% endif %}
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        <span class="meal-time">{% if meal_type == 'lunch' %}Lunch{% else %}Dinner{% endif %} Orders</span>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-section">
+                <div class="profile-container">
+                    <div class="profile-photo">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="profile-name">Profile Name</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="orders-container">
+            <h2>Your {% if meal_type == 'lunch' %}Lunch{% else %}Dinner{% endif %} Orders</h2>
+            
+            {% if orders %}
+                {% for order in orders %}
+                <div class="order-card">
+                    <div class="order-header">
+                        <div class="order-info">
+                            <h3>Order #{{ order._id }}</h3>
+                            <p class="order-date">{{ order.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                        </div>
+                        <div class="order-status {{ order.status }}">
+                            <span>{{ order.status.title() }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="order-items">
+                        {% for item in order.order_items %}
+                        <div class="order-item">
+                            <div class="item-info">
+                                <h4>{{ item.name }}</h4>
+                                <p>Quantity: {{ item.quantity }}</p>
+                            </div>
+                            <div class="item-price">₹{{ item.price * item.quantity }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="order-tracking">
+                        <div class="tracking-steps">
+                            <div class="tracking-step {% if order.status == 'preparing' %}active{% elif order.status in ['on-the-way', 'delivered'] %}completed{% endif %}">
+                                <div class="step-icon">
+                                    <i class="fas fa-utensils"></i>
+                                </div>
+                                <span>Preparing</span>
+                            </div>
+                            <div class="tracking-step {% if order.status == 'on-the-way' %}active{% elif order.status == 'delivered' %}completed{% endif %}">
+                                <div class="step-icon">
+                                    <i class="fas fa-truck"></i>
+                                </div>
+                                <span>On the way</span>
+                            </div>
+                            <div class="tracking-step {% if order.status == 'delivered' %}completed{% endif %}">
+                                <div class="step-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <span>Delivered</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="order-footer">
+                        <div class="order-total">
+                            <span>Total: ₹{{ order.total_amount }}</span>
+                        </div>
+                        {% if order.status != 'delivered' %}
+                        <div class="estimated-delivery">
+                            <i class="fas fa-clock"></i>
+                            <span>Estimated delivery: {{ order.estimated_delivery.strftime('%I:%M %p') }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="delivery-info">
+                        <div class="delivery-timing">
+                            <h4>Delivery Information</h4>
+                            <div class="delivery-option-info">
+                                <i class="fas fa-clock"></i>
+                                <span>
+                                    {% if order.meal_type == 'lunch' %}
+                                        Lunch Delivery: 12:00 PM - 2:00 PM
+                                    {% else %}
+                                        Dinner Delivery: 8:00 PM - 10:00 PM
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="instant-delivery-info">
+                                <i class="fas fa-bolt"></i>
+                                <span>Instant Delivery: Up to 30 minutes (+₹50)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-orders">
+                    <i class="fas fa-shopping-bag"></i>
+                    <h3>No orders yet</h3>
+                    <p>Your {% if meal_type == 'lunch' %}lunch{% else %}dinner{% endif %} orders will appear here</p>
+                    <a href="/{% if meal_type == 'lunch' %}lunch{% else %}dinner{% endif %}" class="order-now-btn">
+                        Order Now
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Navigation -->
+    <nav class="bottom-nav">
+        <a href="/lunch" class="nav-item">
+            <i class="fas fa-sun"></i>
+            <span>Lunch</span>
+        </a>
+        <a href="/dinner" class="nav-item">
+            <i class="fas fa-moon"></i>
+            <span>Dinner</span>
+        </a>
+        <a href="/orders?meal_type={{ meal_type }}" class="nav-item active">
+            <i class="fas fa-list"></i>
+            <span>Orders</span>
+        </a>
+    </nav>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

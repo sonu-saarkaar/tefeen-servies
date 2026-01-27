@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Add Offer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Add New Offer</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin_offers') }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Offers
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <div class="form-container">
+                <form method="POST" class="admin-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="title">Offer Title *</label>
+                            <input type="text" id="title" name="title" required placeholder="e.g., 20% OFF First Order">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="code">Promo Code *</label>
+                            <input type="text" id="code" name="code" required placeholder="e.g., WELCOME20" style="text-transform: uppercase;">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="discount_type">Discount Type *</label>
+                            <select id="discount_type" name="discount_type" required onchange="updateDiscountFields()">
+                                <option value="">Select Discount Type</option>
+                                <option value="percentage">Percentage (%)</option>
+                                <option value="fixed">Fixed Amount (₹)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="discount_value">Discount Value *</label>
+                            <input type="number" id="discount_value" name="discount_value" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="min_order_amount">Minimum Order Amount (₹) *</label>
+                            <input type="number" id="min_order_amount" name="min_order_amount" step="0.01" min="0" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="max_discount">Maximum Discount (₹) *</label>
+                            <input type="number" id="max_discount" name="max_discount" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="valid_from">Valid From *</label>
+                            <input type="date" id="valid_from" name="valid_from" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="valid_until">Valid Until *</label>
+                            <input type="date" id="valid_until" name="valid_until" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="max_usage">Maximum Usage Limit *</label>
+                            <input type="number" id="max_usage" name="max_usage" min="1" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_active" name="is_active" checked>
+                                <span class="checkmark"></span>
+                                Active Offer
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn">
+                            <i class="fas fa-plus"></i>
+                            Add Offer
+                        </button>
+                        <a href="{{ url_for('admin_offers') }}" class="cancel-btn">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        // Set default dates
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            const nextMonth = new Date(today);
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            
+            document.getElementById('valid_from').value = today.toISOString().split('T')[0];
+            document.getElementById('valid_until').value = nextMonth.toISOString().split('T')[0];
+            
+            // Auto-generate code from title
+            const titleInput = document.getElementById('title');
+            const codeInput = document.getElementById('code');
+            
+            titleInput.addEventListener('input', function() {
+                if (!codeInput.value) {
+                    const code = this.value
+                        .replace(/[^a-zA-Z0-9\s]/g, '')
+                        .replace(/\s+/g, '')
+                        .substring(0, 10)
+                        .toUpperCase();
+                    codeInput.value = code;
+                }
+            });
+        });
+        
+        function updateDiscountFields() {
+            const discountType = document.getElementById('discount_type').value;
+            const discountValueInput = document.getElementById('discount_value');
+            const maxDiscountInput = document.getElementById('max_discount');
+            
+            if (discountType === 'percentage') {
+                discountValueInput.placeholder = 'e.g., 20';
+                discountValueInput.max = 100;
+                maxDiscountInput.placeholder = 'Maximum discount amount';
+            } else if (discountType === 'fixed') {
+                discountValueInput.placeholder = 'e.g., 50';
+                discountValueInput.removeAttribute('max');
+                maxDiscountInput.placeholder = 'Same as discount value';
+            }
+        }
+        
+        // Form validation
+        document.querySelector('.admin-form').addEventListener('submit', function(e) {
+            const validFrom = new Date(document.getElementById('valid_from').value);
+            const validUntil = new Date(document.getElementById('valid_until').value);
+            
+            if (validUntil <= validFrom) {
+                e.preventDefault();
+                alert('Valid Until date must be after Valid From date');
+                return false;
+            }
+            
+            const discountType = document.getElementById('discount_type').value;
+            const discountValue = parseFloat(document.getElementById('discount_value').value);
+            
+            if (discountType === 'percentage' && discountValue > 100) {
+                e.preventDefault();
+                alert('Percentage discount cannot exceed 100%');
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>
