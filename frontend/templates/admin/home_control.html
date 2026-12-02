@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Home Screen Control</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_home_ui_designer') }}">
+                    <i class="fas fa-palette"></i>
+                    Home UI Designer
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_home_control') }}">
+                    <i class="fas fa-sliders-h"></i>
+                    Home Control
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <div>
+                <h1>Home Screen Control Center</h1>
+                <small class="header-subtitle">Control what stays, what changes, what offers & items appear on Web & App Home Screen</small>
+            </div>
+            <div class="header-actions">
+                <span class="live-pill" id="liveBadge"><span class="live-dot"></span> LIVE SYNC</span>
+                <button type="button" class="btn-secondary" onclick="syncS3Assets()">
+                    <i class="fas fa-cloud-upload-alt"></i> Sync to S3
+                </button>
+                <button type="button" class="btn-primary" id="saveAllBtn" onclick="saveHomeConfig()">
+                    <i class="fas fa-save"></i> Save All Changes
+                </button>
+                <a href="/" target="_blank" class="view-site-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    Preview Home
+                </a>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            <div id="saveToast" class="live-toast" style="display:none;"></div>
+
+            <!-- 1. Meal Mode, Default Tab & Delivery -->
+            <div class="control-grid">
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-clock"></i> Meal Timing & Mode Override</h2>
+                        <span class="badge-info">Active: <strong id="resolvedMealLabel">{{ resolved_meal_type|upper }}</strong></span>
+                    </div>
+                    <div class="control-form-grid">
+                        <div class="form-group">
+                            <label>Meal Mode Override</label>
+                            <select id="mealModeOverride" class="form-control">
+                                <option value="auto" {% if home_config.meal_mode_override == 'auto' %}selected{% endif %}>Auto (Time-Based: Lunch/Dinner)</option>
+                                <option value="lunch" {% if home_config.meal_mode_override == 'lunch' %}selected{% endif %}>Force Lunch Mode (Orange Theme)</option>
+                                <option value="dinner" {% if home_config.meal_mode_override == 'dinner' %}selected{% endif %}>Force Dinner Mode (Dark Theme)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Default Home Switch Tab</label>
+                            <select id="defaultHomeMode" class="form-control">
+                                <option value="meal" {% if home_config.default_home_mode == 'meal' %}selected{% endif %}>Lunch / Dinner Menu</option>
+                                <option value="thali" {% if home_config.default_home_mode == 'thali' %}selected{% endif %}>Make My Thali</option>
+                                <option value="antykitch" {% if home_config.default_home_mode == 'antykitch' %}selected{% endif %}>Antykitch (Ghar Ka Khana)</option>
+                            </select>
+                        </div>
+                        <div class="form-group switch-row">
+                            <div>
+                                <strong>Instant Delivery (30 mins)</strong>
+                                <div class="muted-text">Allow instant delivery option on home & checkout</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="instantDeliveryEnabled" {% if home_config.instant_delivery_enabled %}checked{% endif %}>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Home Screen Sections Visibility -->
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-eye"></i> Home Screen Sections (Show / Hide)</h2>
+                    </div>
+                    <div class="toggle-list">
+                        {% set sec = home_config.sections %}
+                        <label class="toggle-item">
+                            <span>Hero Banner</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_banner" {% if sec.show_banner %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>Announcement Ticker Bar</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_announcements" {% if sec.show_announcements %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>Search Bar</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_search" {% if sec.show_search %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>Filter Chips Row</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_filters" {% if sec.show_filters %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>3-Option Mode Switcher</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_mode_switch" {% if sec.show_mode_switch %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>Offers Strip on Home Screen</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_offers_strip" {% if sec.show_offers_strip %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>Custom Thali Builder CTA</span>
+                            <input type="checkbox" class="sec-toggle" data-key="show_thali_cta" {% if sec.show_thali_cta %}checked{% endif %}>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Enabled Mode Tabs & Visible Categories -->
+            <div class="control-grid">
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-layer-group"></i> Enabled Mode Tabs</h2>
+                    </div>
+                    <div class="toggle-list">
+                        <label class="toggle-item">
+                            <span>🍴 Make My Thali Tab</span>
+                            <input type="checkbox" class="mode-toggle" data-key="thali" {% if home_config.enabled_modes.thali %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>☀️ / 🌙 Lunch & Dinner Menu Tab</span>
+                            <input type="checkbox" class="mode-toggle" data-key="meal" {% if home_config.enabled_modes.meal %}checked{% endif %}>
+                        </label>
+                        <label class="toggle-item">
+                            <span>🍲 Antykitch Tab</span>
+                            <input type="checkbox" class="mode-toggle" data-key="antykitch" {% if home_config.enabled_modes.antykitch %}checked{% endif %}>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-tags"></i> Visible Filter Categories</h2>
+                    </div>
+                    <div class="chips-checkbox-grid">
+                        {% set cats = [
+                            ('thali', '🍛 Thali'),
+                            ('bihari', '🍲 Bihari'),
+                            ('biryani-rice', '🍚 Biryani & Rice'),
+                            ('punjabi', '🧈 Punjabi'),
+                            ('north-indian', '🥘 North Indian'),
+                            ('south-indian', '🌶️ South Indian'),
+                            ('gujarati', '🥬 Gujarati')
+                        ] %}
+                        {% for slug, label in cats %}
+                        <label class="chip-check">
+                            <input type="checkbox" class="cat-toggle" value="{{ slug }}" {% if slug in home_config.visible_categories %}checked{% endif %}>
+                            <span>{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Hero Banner Content Editor -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-image"></i> Hero Banner Editor (Lunch & Dinner)</h2>
+                </div>
+                <div class="control-grid">
+                    <div class="banner-edit-card">
+                        <h3>☀️ Lunch Banner</h3>
+                        <div class="form-group">
+                            <label>Badge Pill</label>
+                            <input type="text" id="lunchPill" value="{{ home_config.banners.lunch.pill }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" id="lunchTitle" value="{{ home_config.banners.lunch.title }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Subtitle</label>
+                            <input type="text" id="lunchSubtitle" value="{{ home_config.banners.lunch.subtitle }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Hours</label>
+                            <input type="text" id="lunchHours" value="{{ home_config.banners.lunch.hours }}">
+                        </div>
+                        <div class="form-group">
+                            <label>CTA Button Text</label>
+                            <input type="text" id="lunchCta" value="{{ home_config.banners.lunch.cta_text }}">
+                        </div>
+                    </div>
+
+                    <div class="banner-edit-card">
+                        <h3>🌙 Dinner Banner</h3>
+                        <div class="form-group">
+                            <label>Badge Pill</label>
+                            <input type="text" id="dinnerPill" value="{{ home_config.banners.dinner.pill }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" id="dinnerTitle" value="{{ home_config.banners.dinner.title }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Subtitle</label>
+                            <input type="text" id="dinnerSubtitle" value="{{ home_config.banners.dinner.subtitle }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Hours</label>
+                            <input type="text" id="dinnerHours" value="{{ home_config.banners.dinner.hours }}">
+                        </div>
+                        <div class="form-group">
+                            <label>CTA Button Text</label>
+                            <input type="text" id="dinnerCta" value="{{ home_config.banners.dinner.cta_text }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Announcement Ticker Slides -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-bullhorn"></i> Home Announcement Ticker Slides</h2>
+                    <button type="button" class="btn-secondary" onclick="addAnnouncementRow()">
+                        <i class="fas fa-plus"></i> Add Slide
+                    </button>
+                </div>
+                <div id="announcementsList" class="announcements-editor">
+                    {% for ann in home_config.announcements %}
+                    <div class="announcement-row" data-id="{{ ann.id }}">
+                        <input type="text" class="ann-icon" value="{{ ann.icon }}" maxlength="4" placeholder="🎉">
+                        <input type="text" class="ann-text" value="{{ ann.text }}" placeholder="Announcement text...">
+                        <label class="inline-check">
+                            <input type="checkbox" class="ann-active" {% if ann.is_active %}checked{% endif %}> Active
+                        </label>
+                        <button type="button" class="btn-danger-sm" onclick="this.closest('.announcement-row').remove()">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 6. Offers Visibility on Home Screen -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-percentage"></i> Offers Shown on Home Screen</h2>
+                    <a href="{{ url_for('admin_add_offer') }}" class="view-all-btn">+ Add New Offer</a>
+                </div>
+                <div class="table-container">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Code</th>
+                                <th>Discount</th>
+                                <th>Min Order</th>
+                                <th>Active</th>
+                                <th>Show on Home</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for offer in offers %}
+                            <tr>
+                                <td><strong>{{ offer.title }}</strong></td>
+                                <td><code>{{ offer.code }}</code></td>
+                                <td>
+                                    {% if offer.discount_type == 'percentage' %}
+                                        {{ offer.discount_value|int }}% OFF (max ₹{{ offer.max_discount|int }})
+                                    {% else %}
+                                        ₹{{ offer.discount_value|int }} OFF
+                                    {% endif %}
+                                </td>
+                                <td>₹{{ offer.min_order_amount|int }}</td>
+                                <td>
+                                    <label class="switch">
+                                        <input type="checkbox" {% if offer.is_active %}checked{% endif %}
+                                            onchange="quickToggle('offer', '{{ offer._id }}', 'is_active', this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                </td>
+                                <td>
+                                    <label class="switch">
+                                        <input type="checkbox" {% if offer.get('show_on_home', True) %}checked{% endif %}
+                                            onchange="quickToggle('offer', '{{ offer._id }}', 'show_on_home', this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 7. Quick Menu & Thali Component Availability -->
+            <div class="control-grid">
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-hamburger"></i> Menu Items (Show / Hide on Home)</h2>
+                        <a href="{{ url_for('admin_food_items') }}" class="view-all-btn">Manage All</a>
+                    </div>
+                    <div class="quick-list">
+                        {% for item in food_items %}
+                        <div class="quick-item-row">
+                            <div>
+                                <strong>{{ item.name }}</strong>
+                                <span class="muted-text">({{ item.meal_type|title }} · ₹{{ item.price }})</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" {% if item.is_available %}checked{% endif %}
+                                    onchange="quickToggle('food_item', '{{ item._id }}', 'is_available', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-drumstick-bite"></i> Thali Builder Components</h2>
+                        <a href="{{ url_for('admin_thali_components') }}" class="view-all-btn">Manage All</a>
+                    </div>
+                    <div class="quick-list">
+                        {% for comp in thali_components %}
+                        <div class="quick-item-row">
+                            <div>
+                                <strong>{{ comp.name }}</strong>
+                                <span class="muted-text">({{ comp.category }} · ₹{{ comp.base_price|int }})</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" {% if comp.is_available %}checked{% endif %}
+                                    onchange="quickToggle('thali_component', '{{ comp._id }}', 'is_available', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function showToast(msg, isError = false) {
+            const el = document.getElementById('saveToast');
+            el.textContent = msg;
+            el.className = 'live-toast ' + (isError ? 'error' : 'success');
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        function addAnnouncementRow() {
+            const list = document.getElementById('announcementsList');
+            const row = document.createElement('div');
+            row.className = 'announcement-row';
+            row.dataset.id = 'ann_' + Date.now();
+            row.innerHTML = `
+                <input type="text" class="ann-icon" value="📢" maxlength="4" placeholder="📢">
+                <input type="text" class="ann-text" value="" placeholder="Announcement text...">
+                <label class="inline-check"><input type="checkbox" class="ann-active" checked> Active</label>
+                <button type="button" class="btn-danger-sm" onclick="this.closest('.announcement-row').remove()"><i class="fas fa-trash"></i></button>
+            `;
+            list.appendChild(row);
+        }
+
+        async function saveHomeConfig() {
+            const sections = {};
+            document.querySelectorAll('.sec-toggle').forEach(cb => {
+                sections[cb.dataset.key] = cb.checked;
+            });
+
+            const enabled_modes = {};
+            document.querySelectorAll('.mode-toggle').forEach(cb => {
+                enabled_modes[cb.dataset.key] = cb.checked;
+            });
+
+            const visible_categories = [];
+            document.querySelectorAll('.cat-toggle:checked').forEach(cb => {
+                visible_categories.push(cb.value);
+            });
+
+            const announcements = [];
+            document.querySelectorAll('.announcement-row').forEach((row, idx) => {
+                const text = row.querySelector('.ann-text').value.trim();
+                if (text) {
+                    announcements.push({
+                        id: row.dataset.id || ('ann_' + (idx + 1)),
+                        icon: row.querySelector('.ann-icon').value.trim() || '📢',
+                        text: text,
+                        is_active: row.querySelector('.ann-active').checked,
+                    });
+                }
+            });
+
+            const payload = {
+                meal_mode_override: document.getElementById('mealModeOverride').value,
+                default_home_mode: document.getElementById('defaultHomeMode').value,
+                instant_delivery_enabled: document.getElementById('instantDeliveryEnabled').checked,
+                sections,
+                enabled_modes,
+                visible_categories,
+                banners: {
+                    lunch: {
+                        pill: document.getElementById('lunchPill').value,
+                        title: document.getElementById('lunchTitle').value,
+                        subtitle: document.getElementById('lunchSubtitle').value,
+                        hours: document.getElementById('lunchHours').value,
+                        cta_text: document.getElementById('lunchCta').value,
+                    },
+                    dinner: {
+                        pill: document.getElementById('dinnerPill').value,
+                        title: document.getElementById('dinnerTitle').value,
+                        subtitle: document.getElementById('dinnerSubtitle').value,
+                        hours: document.getElementById('dinnerHours').value,
+                        cta_text: document.getElementById('dinnerCta').value,
+                    },
+                },
+                announcements,
+            };
+
+            try {
+                const res = await fetch('/admin/api/home-config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('resolvedMealLabel').textContent = (data.resolved_meal_type || 'lunch').toUpperCase();
+                    showToast('✅ Home Screen configuration saved & pushed live!');
+                } else {
+                    showToast('❌ Failed to save configuration', true);
+                }
+            } catch (err) {
+                showToast('❌ Network error saving configuration', true);
+            }
+        }
+
+        async function quickToggle(target, id, field, value) {
+            try {
+                const res = await fetch('/admin/api/quick-toggle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target, id, field, value }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('✅ Updated live!');
+                } else {
+                    showToast('❌ ' + (data.message || 'Update failed'), true);
+                }
+            } catch (err) {
+                showToast('❌ Network error', true);
+            }
+        }
+
+        async function syncS3Assets() {
+            try {
+                const res = await fetch('/admin/api/sync-s3', { method: 'POST' });
+                const data = await res.json();
+                showToast((data.success ? '☁️ ' : '⚠️ ') + data.message, !data.success);
+            } catch (err) {
+                showToast('❌ Network error syncing to S3', true);
+            }
+        }
+    </script>
+</body>
+</html>

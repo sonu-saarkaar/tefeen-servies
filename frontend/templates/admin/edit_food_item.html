@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Edit Food Item</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Edit Food Item</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin_food_items') }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Food Items
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <div class="form-container">
+                <form method="POST" class="admin-form" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Food Name *</label>
+                            <input type="text" id="name" name="name" value="{{ item.name }}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="price">Price (₹) *</label>
+                            <input type="number" id="price" name="price" step="0.01" min="0" value="{{ item.price }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description *</label>
+                        <textarea id="description" name="description" rows="3" required>{{ item.description }}</textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="size">Size *</label>
+                            <input type="text" id="size" name="size" value="{{ item.size }}" placeholder="e.g., 300 grams" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="food_image">Food Image</label>
+                        {% if item.image_url %}
+                        <div class="current-image-preview">
+                            <img src="{{ item.image_url }}" alt="Current image" id="currentImagePreview" onerror="this.style.display='none'">
+                            <p class="current-image-label">Current Image</p>
+                        </div>
+                        {% endif %}
+                        <div class="image-upload-container">
+                            <input type="file" id="food_image" name="food_image" accept="image/*" onchange="handleImageUpload(this)">
+                            <button type="button" class="upload-btn" onclick="document.getElementById('food_image').click()">
+                                <i class="fas fa-upload"></i> Upload New Image
+                            </button>
+                            <span class="upload-hint">or</span>
+                            <input type="url" id="image_url" name="image_url" value="{{ item.image_url }}" placeholder="Enter image URL" onblur="previewImageFromUrl(this.value)">
+                        </div>
+                        <div id="imagePreview" class="image-preview-container"></div>
+                        <small class="form-hint">Upload a new image file (JPG, PNG, GIF) or enter an image URL to replace current image</small>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="meal_type">Meal Type *</label>
+                            <select id="meal_type" name="meal_type" required>
+                                <option value="">Select Meal Type</option>
+                                <option value="lunch" {% if item.meal_type == 'lunch' %}selected{% endif %}>Lunch</option>
+                                <option value="dinner" {% if item.meal_type == 'dinner' %}selected{% endif %}>Dinner</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="cuisine_type">Cuisine Type *</label>
+                            <select id="cuisine_type" name="cuisine_type" required>
+                                <option value="">Select Cuisine</option>
+                                <option value="punjabi" {% if item.cuisine_type == 'punjabi' %}selected{% endif %}>Punjabi</option>
+                                <option value="south-indian" {% if item.cuisine_type == 'south-indian' %}selected{% endif %}>South Indian</option>
+                                <option value="gujarati" {% if item.cuisine_type == 'gujarati' %}selected{% endif %}>Gujarati</option>
+                                <option value="bihari" {% if item.cuisine_type == 'bihari' %}selected{% endif %}>Bihari</option>
+                                <option value="marathi" {% if item.cuisine_type == 'marathi' %}selected{% endif %}>Marathi</option>
+                                <option value="bengali" {% if item.cuisine_type == 'bengali' %}selected{% endif %}>Bengali</option>
+                                <option value="rajasthani" {% if item.cuisine_type == 'rajasthani' %}selected{% endif %}>Rajasthani</option>
+                                <option value="kashmiri" {% if item.cuisine_type == 'kashmiri' %}selected{% endif %}>Kashmiri</option>
+                                <option value="north-indian" {% if item.cuisine_type == 'north-indian' %}selected{% endif %}>North Indian</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_veg" name="is_veg" {% if item.is_veg %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                Vegetarian
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_available" name="is_available" {% if item.is_available %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                Available
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show_make_thali" name="show_make_thali" {% if item.get('show_make_thali', True) %}checked{% endif %}>
+                                <span class="checkmark"></span>
+                                Show "Make My Thali" Button
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn">
+                            <i class="fas fa-save"></i>
+                            Update Food Item
+                        </button>
+                        <a href="{{ url_for('admin_food_items') }}" class="cancel-btn">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

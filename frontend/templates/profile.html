@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Tefeen Service</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="sun-icon">
+                    {% if meal_type == 'lunch' %}
+                        <i class="fas fa-sun"></i>
+                    {% else %}
+                        <i class="fas fa-moon"></i>
+                    {% endif %}
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        <span class="meal-time">Profile</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/?meal_type={{ meal_type }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> Back to Menu
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Profile Content -->
+    <main class="profile-main">
+        <div class="container">
+            <div class="profile-container">
+                <!-- Profile Header -->
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="profile-info">
+                        <h2>{{ user.name }}</h2>
+                        <p class="profile-email">{{ user.email }}</p>
+                        <p class="profile-phone">{{ user.phone }}</p>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="stat">
+                            <span class="stat-number">{{ user.total_orders }}</span>
+                            <span class="stat-label">Orders</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-number">₹{{ user.total_spent }}</span>
+                            <span class="stat-label">Total Spent</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Navigation -->
+                <nav class="profile-nav">
+                    <a href="/profile/edit?meal_type={{ meal_type }}" class="profile-nav-item">
+                        <i class="fas fa-edit"></i>
+                        <span>Edit Profile</span>
+                    </a>
+                    <a href="/profile/preferences?meal_type={{ meal_type }}" class="profile-nav-item">
+                        <i class="fas fa-heart"></i>
+                        <span>Food Preferences</span>
+                    </a>
+                    <a href="/profile/addresses?meal_type={{ meal_type }}" class="profile-nav-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Addresses</span>
+                    </a>
+                    <a href="/profile/payment?meal_type={{ meal_type }}" class="profile-nav-item">
+                        <i class="fas fa-credit-card"></i>
+                        <span>Payment Methods</span>
+                    </a>
+                    <a href="/orders?meal_type={{ meal_type }}" class="profile-nav-item">
+                        <i class="fas fa-shopping-bag"></i>
+                        <span>Order History</span>
+                    </a>
+                </nav>
+
+                <!-- Profile Details -->
+                <div class="profile-details">
+                    <div class="detail-section">
+                        <h3>Personal Information</h3>
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <label>Name:</label>
+                                <span>{{ user.name }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <label>Email:</label>
+                                <span>{{ user.email }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <label>Phone:</label>
+                                <span>{{ user.phone }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <label>Member Since:</label>
+                                <span>{{ user.created_at.strftime('%B %d, %Y') }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h3>Food Preferences</h3>
+                        <div class="preferences-display">
+                            <div class="preference-item">
+                                <label>Vegetarian:</label>
+                                <span class="preference-value">
+                                    {% if user.preferences.veg %}
+                                        <i class="fas fa-check-circle text-success"></i> Yes
+                                    {% else %}
+                                        <i class="fas fa-times-circle text-danger"></i> No
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="preference-item">
+                                <label>Favorite Cuisines:</label>
+                                <span class="preference-value">
+                                    {% for cuisine in user.preferences.favorite_cuisines %}
+                                        <span class="cuisine-tag">{{ cuisine.title() }}</span>
+                                    {% endfor %}
+                                </span>
+                            </div>
+                            <div class="preference-item">
+                                <label>Allergies:</label>
+                                <span class="preference-value">
+                                    {% if user.preferences.allergies %}
+                                        {{ user.preferences.allergies | join(', ') }}
+                                    {% else %}
+                                        None
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h3>Default Address</h3>
+                        <div class="address-display">
+                            {% for address in user.addresses %}
+                                {% if address.is_default %}
+                                    <div class="address-item">
+                                        <div class="address-type">{{ address.type.title() }}</div>
+                                        <div class="address-text">{{ address.address }}</div>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                            {% if not user.addresses or not user.addresses | selectattr('is_default') | list %}
+                                <p class="no-address">No default address set</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

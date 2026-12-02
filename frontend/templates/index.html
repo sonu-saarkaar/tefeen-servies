@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Home</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header Section -->
+    <header class="header">
+        <div class="header-content">
+            <!-- Left Side - Logo and Time -->
+            <div class="logo-section">
+                <div class="sun-icon">
+                    <i class="fas fa-sun"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        {% if meal_type == 'lunch' %}
+                            <span class="meal-time">Lunch Time</span>
+                            <span class="current-time" id="currentTime"></span>
+                        {% else %}
+                            <span class="meal-time">Dinner Time</span>
+                            <span class="current-time" id="currentTime"></span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center - Location and Filters -->
+            <div class="center-section">
+                <div class="location">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <input type="text" id="userLocation" placeholder="Enter your location" value="User Location">
+                </div>
+                <div class="filters">
+                    <select id="mealTypes" class="filter-dropdown">
+                        <option value="">All Cuisines</option>
+                        <option value="punjabi">Punjabi</option>
+                        <option value="south-indian">South Indian</option>
+                        <option value="north-indian">North Indian</option>
+                        <option value="gujarati">Gujarati</option>
+                    </select>
+                    <select id="vegFilter" class="filter-dropdown">
+                        <option value="">All</option>
+                        <option value="veg">Veg Only</option>
+                        <option value="non-veg">Non-Veg Only</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Right Side - Profile -->
+            <div class="profile-section">
+                <div class="profile-container" onclick="toggleProfileMenu()">
+                    <div class="profile-photo">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="profile-name">User</span>
+                </div>
+                <div class="profile-menu" id="profileMenu">
+                    <div class="menu-item" onclick="editProfile()">
+                        <i class="fas fa-user-edit"></i>
+                        <span>Edit Profile</span>
+                    </div>
+                    <div class="menu-item" onclick="foodPreferences()">
+                        <i class="fas fa-heart"></i>
+                        <span>Food Preferences</span>
+                    </div>
+                    <div class="menu-item" onclick="viewOrders()">
+                        <i class="fas fa-shopping-bag"></i>
+                        <span>My Orders</span>
+                    </div>
+                    <div class="menu-item" onclick="savedAddresses()">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Saved Addresses</span>
+                    </div>
+                    <div class="menu-item" onclick="paymentMethods()">
+                        <i class="fas fa-credit-card"></i>
+                        <span>Payment Methods</span>
+                    </div>
+                    <div class="menu-item" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Notification Bar -->
+    {% if not home_config or home_config.sections.show_announcements %}
+    <div class="notification-bar {{ theme }}">
+        <div class="notification-slider">
+            {% set active_anns = (home_config.announcements | selectattr('is_active') | list) if home_config else [] %}
+            {% for ann in active_anns %}
+            <div class="notification-slide {% if loop.first %}active{% endif %}">
+                <span class="notification-icon">{{ ann.icon }}</span>
+                <span class="notification-text">{{ ann.text }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Banner Section -->
+        {% if not home_config or home_config.sections.show_banner %}
+        <div class="banner-section">
+            <div class="banner-image">
+                {% set poster_url = home_config.banners[meal_type].poster_url if (home_config and home_config.banners and meal_type in home_config.banners and home_config.banners[meal_type].poster_url) else '' %}
+                {% if poster_url %}
+                    <img src="{{ poster_url }}" alt="{{ meal_type|title }} Banner">
+                {% elif meal_type == 'lunch' %}
+                    <img src="{{ url_for('static', filename='images/lunch-banner.svg') }}" alt="Lunch Banner">
+                {% else %}
+                    <img src="{{ url_for('static', filename='images/dinner-banner.svg') }}" alt="Dinner Banner">
+                {% endif %}
+            </div>
+            {% if home_config and home_config.banners %}
+            {% set b = home_config.banners[meal_type] if meal_type in home_config.banners else home_config.banners.lunch %}
+            <div style="text-align:center; margin-top: 0.75rem;">
+                <span style="display:inline-block; background:rgba(255,107,53,0.14); color:#ff6b35; font-weight:700; padding:4px 12px; border-radius:999px; font-size:0.78rem;">{{ b.pill }}</span>
+                <h2 style="margin:6px 0 2px;">{{ b.title }}</h2>
+                <p style="margin:0; opacity:0.85;">{{ b.subtitle }} · <strong>{{ b.hours }}</strong></p>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Active Offers Strip -->
+        {% if home_config and home_config.sections.show_offers_strip and home_offers %}
+        <div class="home-offers-strip" style="display:flex; gap:12px; overflow-x:auto; padding:0.75rem 0; margin-bottom:0.75rem;">
+            {% for offer in home_offers %}
+            <div style="min-width:230px; background:linear-gradient(135deg,#fff7ed,#ffedd5); border:1px solid #fdba74; border-radius:12px; padding:12px 14px; color:#9a3412;">
+                <div style="font-weight:700; font-size:0.95rem;">🎁 {{ offer.title }}</div>
+                <div style="font-size:0.82rem; margin-top:4px;">Use Code: <strong style="background:#fff; padding:2px 6px; border-radius:4px; border:1px dashed #ea580c;">{{ offer.code }}</strong></div>
+                {% if offer.min_order_amount and offer.min_order_amount > 0 %}
+                <div style="font-size:0.75rem; opacity:0.8; margin-top:2px;">Min order ₹{{ offer.min_order_amount|int }}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Search Section -->
+        {% if not home_config or home_config.sections.show_search %}
+        <div class="search-section">
+            <div class="search-container">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search for food items...">
+                <button onclick="searchFood()">Search</button>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Make My Thali Button -->
+        {% if not home_config or home_config.sections.show_thali_cta %}
+        <div class="make-thali-section" style="text-align: center; margin: 2rem 0;">
+            <button class="make-thali-main-btn" onclick="openThaliModal()" style="padding: 1.5rem 3rem; font-size: 1.2rem; font-weight: 700; background: linear-gradient(135deg, #ff6b35, #f7931e); color: white; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 20px rgba(255, 107, 53, 0.3); transition: all 0.3s;">
+                <i class="fas fa-utensils"></i> Make My Thali
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Recommended Section -->
+        <div class="recommended-section">
+            <h2>{{ meal_type|capitalize }} Menu</h2>
+            <div class="food-grid" id="foodGrid">
+{% for item in food_items %}
+                <div class="food-card" data-meal-type="{{ item.meal_type }}" data-cuisine="{{ item.cuisine_type }}" data-veg="{{ item.is_veg|lower }}">
+                    <div class="food-image">
+                        <img src="{{ item.image_url }}" alt="{{ item.name }}" onerror="this.src='{{ url_for('static', filename='images/food-placeholder.svg') }}'">
+                    </div>
+                    <div class="food-details">
+                        <h3 class="food-name">{{ item.name }}</h3>
+                        <p class="food-description">{{ item.description }}</p>
+                        <p class="food-size">Size: {{ item.size }}</p>
+                        <div class="food-price">
+                            <span class="price">₹{{ item.price }}</span>
+                            <button class="add-to-cart" onclick="addToCart('{{ item._id }}', '{{ item.name }}', {{ item.price }})">
+                                Add to Cart
+                            </button>
+                            {% if item.get('show_make_thali', True) %}
+                            <button class="make-thali add-to-cart" 
+                                    data-name="{{ item.name }}" 
+                                    data-cuisine="{{ item.cuisine_type }}" 
+                                    data-veg="{{ item.is_veg|lower }}"
+                                    data-price="{{ item.price }}"
+                                    onclick="openThaliModalWithSabji('{{ item.name }}', '{{ item.cuisine_type }}', {{ item.is_veg|lower }})">
+                                Make My Thali
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+{% else %}
+                <p>No food items available for {{ meal_type }}.</p>
+{% endfor %}
+            </div>
+        </div>
+    </main>
+
+    <!-- Cart Sidebar -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h3>Your Cart</h3>
+            <button class="close-cart" onclick="closeCart()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="cart-items" id="cartItems">
+            <!-- Cart items will be populated by JavaScript -->
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">
+                Total: ₹<span id="cartTotal">0</span>
+            </div>
+            <button class="view-cart-btn" onclick="goToCart()" style="width: 100%; padding: 0.75rem; margin-bottom: 0.5rem; background: #f0f0f0; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; font-size: 0.9rem;">
+                <i class="fas fa-external-link-alt"></i> View Full Cart
+            </button>
+            <button class="checkout-btn" onclick="checkout()">
+                Proceed to Checkout
+            </button>
+        </div>
+    </div>
+
+    <!-- Cart Button -->
+    <button class="cart-button" onclick="goToCart()">
+        <i class="fas fa-shopping-cart"></i>
+        <span class="cart-count" id="cartCount">0</span>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="/?meal_type={{ meal_type }}" class="nav-item active">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+        </a>
+        <a href="/lunch" class="nav-item">
+            <i class="fas fa-sun"></i>
+            <span>Lunch</span>
+        </a>
+        <a href="/dinner" class="nav-item">
+            <i class="fas fa-moon"></i>
+            <span>Dinner</span>
+        </a>
+        <a href="/orders?meal_type={{ meal_type }}" class="nav-item">
+            <i class="fas fa-shopping-bag"></i>
+            <span>Orders</span>
+        </a>
+        <a href="/profile?meal_type={{ meal_type }}" class="nav-item">
+            <i class="fas fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+
+    <!-- Thali Builder Modal -->
+    <div class="modal-overlay" id="thaliModal">
+        <div class="modal-content thali-modal-content">
+            <div class="modal-header">
+                <h2>Make My Thali</h2>
+                <button class="modal-close" id="closeThaliModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="thali-builder-section">
+                    <div class="thali-builder-grid">
+                        <!-- Left Side: Menu and Bill -->
+                        <div class="thali-menu-section">
+                            <div class="thali-name-input">
+                                <input type="text" id="thaliName" value="Our 1st Thali" placeholder="Enter thali name">
+                            </div>
+                            
+                            <!-- Selected Sabji Section -->
+                            <div class="selected-sabji-section" id="selectedSabjiSection" style="display: none;">
+                                <div class="sabji-header">
+                                    <h3>Selected Sabji</h3>
+                                    <button class="change-sabji-btn" onclick="showSabjiSelector()">
+                                        <i class="fas fa-exchange-alt"></i> Change
+                                    </button>
+                                </div>
+                                <div class="selected-sabji-card" id="selectedSabjiCard">
+                                    <!-- Will be populated by JavaScript -->
+                                </div>
+                            </div>
+                            
+                            <!-- Sabji Selector (hidden by default) -->
+                            <div class="sabji-selector-section" id="sabjiSelectorSection" style="display: none;">
+                                <h3>Select Sabji</h3>
+                                <div class="sabji-options-list" id="sabjiOptionsList">
+                                    <!-- Will be populated by JavaScript -->
+                                </div>
+                            </div>
+                            
+                            <!-- Other Items List -->
+                            <div class="thali-items-list" id="thaliItemsList">
+                                <!-- Items will be populated by JavaScript from API -->
+                            </div>
+                            
+                            <!-- Action Buttons (shown only when thali is complete) -->
+                            <div class="thali-action-buttons" id="thaliActionButtons" style="display: none;">
+                                <div class="thali-bill-total">
+                                    <span class="bill-label">Total bill <span id="thaliNameDisplay">Our 1st Thali</span> Price is =</span>
+                                    <span class="bill-amount">₹<span id="thaliTotal">0</span></span>
+                                </div>
+                                <div class="action-buttons-row">
+                                    <button class="add-to-cart-btn" id="addToCartBtn">
+                                        <i class="fas fa-shopping-cart"></i>
+                                        Add to Cart
+                                    </button>
+                                    <button class="order-now-btn" id="saveThaliBtn">
+                                        <i class="fas fa-check"></i>
+                                        Order Now
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Right Side: Dynamic Thali Plate Visual -->
+                        <div class="thali-preview-section">
+                            <div class="thali-plate-visual">
+                                <div class="thali-plate-circle" id="thaliPlateCircle">
+                                    <!-- Dynamic compartments will be created by JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Live Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li class="active">
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_home_ui_designer') }}">
+                    <i class="fas fa-palette"></i>
+                    Home UI Designer
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_home_control') }}">
+                    <i class="fas fa-sliders-h"></i>
+                    Home Control
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <div>
+                <h1>Live Operations Dashboard</h1>
+                <small class="header-subtitle">Real-time Orders, Custom Thali Orders &amp; Home Screen Control</small>
+            </div>
+            <div class="header-actions">
+                <span class="live-pill" id="liveStatusPill">
+                    <span class="live-dot"></span>
+                    <span id="liveStatusText">LIVE</span>
+                </span>
+                <a href="{{ url_for('admin_home_control') }}" class="btn-primary">
+                    <i class="fas fa-sliders-h"></i>
+                    Full Home Control
+                </a>
+                <a href="/" target="_blank" class="view-site-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Site
+                </a>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            <div id="liveToast" class="live-toast" style="display:none;"></div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Live Statistics Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-shopping-bag"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="statTotalOrders">{{ stats.total_orders }}</h3>
+                        <p>Total Orders (<span id="statPreparing">{{ stats.preparing_orders }}</span> preparing)</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="statThaliOrders">{{ stats.thali_orders_count }}</h3>
+                        <p>Custom Thali Orders</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-rupee-sign"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="statTotalRevenue">₹{{ stats.total_revenue|int }}</h3>
+                        <p>Total Revenue</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="statActiveOffers">{{ stats.active_offers_count }}</h3>
+                        <p>Active Offers · <span id="statAvailableItems">{{ stats.available_items_count }}</span>/{{ stats.total_food_items }} Items</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Home Screen Controls -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-sliders-h"></i> Quick Home Screen Control (Live)</h2>
+                    <a href="{{ url_for('admin_home_control') }}" class="view-all-btn">Open Full Editor →</a>
+                </div>
+                <div class="control-grid">
+                    <div class="quick-item-row">
+                        <div>
+                            <strong>Active Meal Mode</strong>
+                            <div class="muted-text">Current: <span id="quickResolvedMeal">{{ resolved_meal_type|upper }}</span></div>
+                        </div>
+                        <select id="quickMealOverride" class="form-control" onchange="pushQuickHomeConfig()">
+                            <option value="auto" {% if home_config.meal_mode_override == 'auto' %}selected{% endif %}>Auto (Time-Based)</option>
+                            <option value="lunch" {% if home_config.meal_mode_override == 'lunch' %}selected{% endif %}>Force Lunch</option>
+                            <option value="dinner" {% if home_config.meal_mode_override == 'dinner' %}selected{% endif %}>Force Dinner</option>
+                        </select>
+                    </div>
+
+                    <div class="quick-item-row">
+                        <div>
+                            <strong>Offers Strip on Home</strong>
+                            <div class="muted-text">Show active promo cards on Home Screen</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="quickShowOffers" {% if home_config.sections.show_offers_strip %}checked{% endif %} onchange="pushQuickHomeConfig()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="quick-item-row">
+                        <div>
+                            <strong>Instant Delivery (30 min)</strong>
+                            <div class="muted-text">Enable instant delivery option</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="quickInstantDelivery" {% if home_config.instant_delivery_enabled %}checked{% endif %} onchange="pushQuickHomeConfig()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="quick-item-row">
+                        <div>
+                            <strong>Hero Banner &amp; Announcements</strong>
+                            <div class="muted-text">Show hero banner on Home Screen</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="quickShowBanner" {% if home_config.sections.show_banner %}checked{% endif %} onchange="pushQuickHomeConfig()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-Time Incoming Orders & Thali Orders -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-bolt"></i> Real-Time Orders &amp; Custom Thali Feed</h2>
+                    <a href="{{ url_for('admin_orders') }}" class="view-all-btn">View All Orders</a>
+                </div>
+
+                <div class="table-container">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Order ID &amp; Type</th>
+                                <th>Customer</th>
+                                <th>Items / Thali Breakdown</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Quick Action</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liveOrdersBody">
+                            {% for order in recent_orders %}
+                            <tr data-order-id="{{ order._id }}">
+                                <td>
+                                    <strong>{{ order._id }}</strong>
+                                    {% if order.is_thali %}
+                                        <span class="thali-badge">🍛 {{ order.thali_name }}</span>
+                                    {% else %}
+                                        <span class="regular-badge">🛍️ Regular</span>
+                                    {% endif %}
+                                    {% if order.delivery_type == 'instant' %}
+                                        <span class="thali-badge">⚡ Instant</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ order.user_name }}</strong>
+                                    <div class="order-items-mini">{{ order.delivery_address or 'No address' }}</div>
+                                </td>
+                                <td>
+                                    <div class="order-items-mini">
+                                        {% for it in order.order_items %}
+                                            {{ it.quantity }}× {{ it.name }}{% if not loop.last %}, {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    {% if order.promo_code %}
+                                        <div class="muted-text">Promo: <code>{{ order.promo_code }}</code> (-₹{{ order.promo_discount|int }})</div>
+                                    {% endif %}
+                                </td>
+                                <td><strong>₹{{ order.total_amount }}</strong><br><small class="muted-text">{{ (order.meal_type or 'lunch')|title }}</small></td>
+                                <td>
+                                    <span class="status-badge status-{{ order.status }}">
+                                        {{ order.status.title() }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="status-actions-mini">
+                                        <button type="button" class="status-mini-btn {% if order.status == 'preparing' %}active{% endif %}" onclick="updateOrderStatus('{{ order._id }}', 'preparing')">Prep</button>
+                                        <button type="button" class="status-mini-btn {% if order.status == 'on-the-way' %}active{% endif %}" onclick="updateOrderStatus('{{ order._id }}', 'on-the-way')">Way</button>
+                                        <button type="button" class="status-mini-btn {% if order.status == 'delivered' %}active{% endif %}" onclick="updateOrderStatus('{{ order._id }}', 'delivered')">Done</button>
+                                    </div>
+                                </td>
+                                <td>{{ order.created_at[:16].replace('T', ' ') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Popular Foods -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h2>Popular Food Items</h2>
+                </div>
+
+                <div class="popular-foods" id="popularFoodsList">
+                    {% for food in popular_foods %}
+                    <div class="popular-food-item">
+                        <div class="food-name">{{ food.name }}</div>
+                        <div class="food-quantity">{{ food.quantity }} orders</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        function playOrderChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function showLiveToast(msg, isError = false) {
+            const toast = document.getElementById('liveToast');
+            toast.textContent = msg;
+            toast.className = 'live-toast ' + (isError ? 'error' : 'success');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3800);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function renderSnapshot(snapshot, highlightOrderId = null) {
+            if (!snapshot) return;
+            const st = snapshot.stats || {};
+            document.getElementById('statTotalOrders').textContent = st.total_orders ?? 0;
+            document.getElementById('statPreparing').textContent = st.preparing_orders ?? 0;
+            document.getElementById('statThaliOrders').textContent = st.thali_orders_count ?? 0;
+            document.getElementById('statTotalRevenue').textContent = '₹' + Math.round(st.total_revenue ?? 0);
+            document.getElementById('statActiveOffers').textContent = st.active_offers_count ?? 0;
+            document.getElementById('statAvailableItems').textContent = st.available_items_count ?? 0;
+
+            if (snapshot.resolved_meal_type) {
+                document.getElementById('quickResolvedMeal').textContent = snapshot.resolved_meal_type.toUpperCase();
+            }
+
+            const tbody = document.getElementById('liveOrdersBody');
+            if (tbody && Array.isArray(snapshot.recent_orders)) {
+                tbody.innerHTML = snapshot.recent_orders.map(order => {
+                    const isThali = Boolean(order.is_thali || order.thali_name);
+                    const typeBadge = isThali
+                        ? `<span class="thali-badge">🍛 ${escapeHtml(order.thali_name || 'Custom Thali')}</span>`
+                        : `<span class="regular-badge">🛍️ Regular</span>`;
+                    const instantBadge = order.delivery_type === 'instant'
+                        ? `<span class="thali-badge">⚡ Instant</span>` : '';
+                    const itemsStr = (order.order_items || [])
+                        .map(it => `${it.quantity || 1}× ${escapeHtml(it.name)}`).join(', ');
+                    const promoLine = order.promo_code
+                        ? `<div class="muted-text">Promo: <code>${escapeHtml(order.promo_code)}</code> (-₹${Math.round(order.promo_discount || 0)})</div>` : '';
+                    const timeStr = (order.created_at || '').slice(0, 16).replace('T', ' ');
+                    const flashClass = highlightOrderId && order._id === highlightOrderId ? 'new-order-flash' : '';
+                    const statusTitle = (order.status || 'preparing').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+                    return `
+                        <tr class="${flashClass}" data-order-id="${escapeHtml(order._id)}">
+                            <td><strong>${escapeHtml(order._id)}</strong> ${typeBadge} ${instantBadge}</td>
+                            <td>
+                                <strong>${escapeHtml(order.user_name)}</strong>
+                                <div class="order-items-mini">${escapeHtml(order.delivery_address || 'No address')}</div>
+                            </td>
+                            <td>
+                                <div class="order-items-mini">${itemsStr}</div>
+                                ${promoLine}
+                            </td>
+                            <td><strong>₹${order.total_amount}</strong><br><small class="muted-text">${escapeHtml(order.meal_type || 'lunch')}</small></td>
+                            <td><span class="status-badge status-${escapeHtml(order.status)}">${statusTitle}</span></td>
+                            <td>
+                                <div class="status-actions-mini">
+                                    <button type="button" class="status-mini-btn ${order.status === 'preparing' ? 'active' : ''}" onclick="updateOrderStatus('${escapeHtml(order._id)}', 'preparing')">Prep</button>
+                                    <button type="button" class="status-mini-btn ${order.status === 'on-the-way' ? 'active' : ''}" onclick="updateOrderStatus('${escapeHtml(order._id)}', 'on-the-way')">Way</button>
+                                    <button type="button" class="status-mini-btn ${order.status === 'delivered' ? 'active' : ''}" onclick="updateOrderStatus('${escapeHtml(order._id)}', 'delivered')">Done</button>
+                                </div>
+                            </td>
+                            <td>${escapeHtml(timeStr)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const popEl = document.getElementById('popularFoodsList');
+            if (popEl && Array.isArray(snapshot.popular_foods)) {
+                popEl.innerHTML = snapshot.popular_foods.map(f => `
+                    <div class="popular-food-item">
+                        <div class="food-name">${escapeHtml(f.name)}</div>
+                        <div class="food-quantity">${f.quantity} orders</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function updateOrderStatus(orderId, status) {
+            try {
+                const res = await fetch(`/admin/api/orders/${encodeURIComponent(orderId)}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    renderSnapshot(data.snapshot);
+                    showLiveToast(`✅ ${orderId} marked ${status}`);
+                } else {
+                    showLiveToast('❌ ' + (data.message || 'Failed'), true);
+                }
+            } catch (e) {
+                showLiveToast('❌ Network error updating status', true);
+            }
+        }
+
+        async function pushQuickHomeConfig() {
+            const payload = {
+                meal_mode_override: document.getElementById('quickMealOverride').value,
+                instant_delivery_enabled: document.getElementById('quickInstantDelivery').checked,
+                sections: {
+                    show_offers_strip: document.getElementById('quickShowOffers').checked,
+                    show_banner: document.getElementById('quickShowBanner').checked,
+                },
+            };
+            try {
+                const res = await fetch('/admin/api/home-config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('quickResolvedMeal').textContent = (data.resolved_meal_type || 'lunch').toUpperCase();
+                    showLiveToast('✅ Home Screen updated live!');
+                }
+            } catch (e) {
+                showLiveToast('❌ Error updating Home Screen', true);
+            }
+        }
+
+        // Real-Time SSE Connection
+        (function connectLiveStream() {
+            const pill = document.getElementById('liveStatusPill');
+            const label = document.getElementById('liveStatusText');
+            if (!window.EventSource) return;
+
+            const es = new EventSource('/admin/api/live-events');
+            es.addEventListener('connected', (e) => {
+                pill.classList.remove('disconnected');
+                label.textContent = 'LIVE';
+                const parsed = JSON.parse(e.data);
+                renderSnapshot(parsed.payload?.snapshot);
+            });
+            es.addEventListener('new_order', (e) => {
+                const parsed = JSON.parse(e.data);
+                const ord = parsed.payload?.order;
+                renderSnapshot(parsed.payload?.snapshot, ord?._id);
+                playOrderChime();
+                showLiveToast(`🛍️ New Order ${ord?._id || ''} — ₹${ord?.total_amount || 0}`);
+            });
+            es.addEventListener('new_thali_order', (e) => {
+                const parsed = JSON.parse(e.data);
+                const ord = parsed.payload?.order;
+                renderSnapshot(parsed.payload?.snapshot, ord?._id);
+                playOrderChime();
+                showLiveToast(`🍛 New Custom Thali Order ${ord?._id || ''} — ₹${ord?.total_amount || 0}`);
+            });
+            es.addEventListener('order_status_updated', (e) => {
+                const parsed = JSON.parse(e.data);
+                renderSnapshot(parsed.payload?.snapshot);
+            });
+            es.addEventListener('home_config_updated', (e) => {
+                const parsed = JSON.parse(e.data);
+                renderSnapshot(parsed.payload?.snapshot);
+            });
+            es.addEventListener('offer_updated', (e) => {
+                const parsed = JSON.parse(e.data);
+                renderSnapshot(parsed.payload?.snapshot);
+            });
+            es.addEventListener('food_item_updated', (e) => {
+                const parsed = JSON.parse(e.data);
+                renderSnapshot(parsed.payload?.snapshot);
+            });
+            es.onerror = () => {
+                pill.classList.add('disconnected');
+                label.textContent = 'RECONNECTING...';
+            };
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Addresses - Tefeen Service</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="sun-icon">
+                    {% if meal_type == 'lunch' %}
+                        <i class="fas fa-sun"></i>
+                    {% else %}
+                        <i class="fas fa-moon"></i>
+                    {% endif %}
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        <span class="meal-time">Manage Addresses</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/profile?meal_type={{ meal_type }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> Back to Profile
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Addresses Content -->
+    <main class="addresses-main">
+        <div class="container">
+            <div class="addresses-container">
+                <div class="addresses-header">
+                    <h2>Manage Addresses</h2>
+                    <p>Add and manage your delivery addresses</p>
+                </div>
+
+                <!-- Add New Address Form -->
+                <div class="add-address-section">
+                    <h3>Add New Address</h3>
+                    <form class="add-address-form" method="POST">
+                        <div class="form-group">
+                            <label for="address_type">Address Type</label>
+                            <select id="address_type" name="address_type" required>
+                                <option value="home">Home</option>
+                                <option value="work">Work</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="address">Address</label>
+                            <textarea id="address" name="address" rows="4" required 
+                                      placeholder="Enter your complete address"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="is_default">
+                                <span class="checkmark"></span>
+                                <span class="label-text">Set as default address</span>
+                            </label>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="add-btn">
+                                <i class="fas fa-plus"></i> Add Address
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Existing Addresses -->
+                <div class="addresses-list">
+                    <h3>Your Addresses</h3>
+                    {% if user.addresses %}
+                        <div class="addresses-grid">
+                            {% for address in user.addresses %}
+                                <div class="address-card {% if address.is_default %}default{% endif %}">
+                                    <div class="address-header">
+                                        <div class="address-type">
+                                            <i class="fas fa-{% if address.type == 'home' %}home{% elif address.type == 'work' %}briefcase{% else %}map-marker-alt{% endif %}"></i>
+                                            {{ address.type.title() }}
+                                        </div>
+                                        {% if address.is_default %}
+                                            <span class="default-badge">Default</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="address-text">{{ address.address }}</div>
+                                    <div class="address-actions">
+                                        <button class="delete-btn" onclick="deleteAddress({{ loop.index0 }})">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-addresses">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <p>No addresses added yet</p>
+                            <p>Add your first address above to get started</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function deleteAddress(index) {
+            if (confirm('Are you sure you want to delete this address?')) {
+                window.location.href = `/profile/addresses/delete/${index}?meal_type={{ meal_type }}`;
+            }
+        }
+    </script>
+</body>
+</html>

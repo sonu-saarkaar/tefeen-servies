@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Home Screen UI Designer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .designer-layout {
+            display: grid;
+            grid-template-columns: minmax(420px, 1fr) 390px;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        @media (max-width: 1100px) {
+            .designer-layout { grid-template-columns: 1fr; }
+        }
+        .designer-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        .designer-tab-btn {
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .designer-tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-color: transparent;
+        }
+        .designer-pane { display: none; }
+        .designer-pane.active { display: block; }
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+            gap: 0.85rem;
+        }
+        .color-field {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 0.65rem 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .color-field label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #374151;
+        }
+        .color-field input[type="color"] {
+            width: 38px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        .preset-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .preset-btn {
+            padding: 0.45rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .preset-btn:hover { background: #f3f4f6; }
+
+        /* Sticky Live Phone Preview */
+        .phone-preview-wrap {
+            position: sticky;
+            top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .phone-frame {
+            width: 360px;
+            height: 720px;
+            border-radius: 38px;
+            border: 10px solid #1f2937;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: #ff9a56;
+            position: relative;
+        }
+        .phone-statusbar {
+            height: 22px;
+            padding: 4px 16px 0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .phone-popsheet-header {
+            padding: 10px 14px 12px;
+            border-bottom-left-radius: 18px;
+            border-bottom-right-radius: 18px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+        .phone-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 12px 76px;
+        }
+        .phone-scroll::-webkit-scrollbar { width: 4px; }
+        .phone-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.35); border-radius: 4px; }
+        .pv-ann {
+            background: rgba(255,255,255,0.45);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pv-hero {
+            border-radius: 16px;
+            padding: 14px;
+            text-align: center;
+            color: #fff;
+            margin-bottom: 10px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+        }
+        .pv-pill {
+            display: inline-block;
+            background: rgba(255,255,255,0.22);
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            margin-bottom: 4px;
+        }
+        .pv-cta {
+            display: inline-block;
+            margin-top: 8px;
+            background: #fff;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .pv-offers-title {
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .pv-offers-row {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 10px;
+        }
+        .pv-offer-card {
+            min-width: 155px;
+            border-radius: 12px;
+            padding: 8px 10px;
+            font-size: 11px;
+            border: 1.5px solid #ff6b35;
+        }
+        .pv-search {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.55);
+            border-radius: 12px;
+            padding: 7px 10px;
+            font-size: 11px;
+            margin-bottom: 10px;
+        }
+        .pv-search-btn {
+            padding: 4px 10px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 10px;
+        }
+        .pv-filters {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            margin-bottom: 10px;
+        }
+        .pv-chip {
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.45);
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .pv-modes {
+            display: flex;
+            gap: 4px;
+            background: rgba(255,255,255,0.28);
+            border-radius: 14px;
+            padding: 4px;
+            margin-bottom: 10px;
+        }
+        .pv-mode-btn {
+            flex: 1;
+            text-align: center;
+            padding: 7px 4px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pv-thali-cta {
+            text-align: center;
+            padding: 9px;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 800;
+            font-size: 11px;
+            margin-bottom: 10px;
+        }
+        .pv-menu-card {
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .pv-bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+            font-size: 10px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_home_ui_designer') }}">
+                    <i class="fas fa-palette"></i>
+                    Home UI Designer
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_home_control') }}">
+                    <i class="fas fa-sliders-h"></i>
+                    Home Control
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <div>
+                <h1>Home Screen UI Designer</h1>
+                <small class="header-subtitle">Real-time phone preview · Top Popsheet &amp; Theme colors · Show/Hide every section, filter &amp; 3 mode buttons</small>
+            </div>
+            <div class="header-actions">
+                <span class="live-pill"><span class="live-dot"></span> LIVE PREVIEW</span>
+                <button type="button" class="btn-primary" onclick="saveUIDesign()">
+                    <i class="fas fa-save"></i> Save &amp; Publish Live
+                </button>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            <div id="designerToast" class="live-toast" style="display:none;"></div>
+
+            <div class="designer-layout">
+                <!-- Left Controls -->
+                <div>
+                    <div class="designer-tabs">
+                        <button type="button" class="designer-tab-btn active" onclick="switchDesignerTab('theme', this)">
+                            <i class="fas fa-palette"></i> Popsheet &amp; Theme
+                        </button>
+                        <button type="button" class="designer-tab-btn" onclick="switchDesignerTab('visibility', this)">
+                            <i class="fas fa-eye"></i> Show &amp; Hide
+                        </button>
+                        <button type="button" class="designer-tab-btn" onclick="switchDesignerTab('modes', this)">
+                            <i class="fas fa-toggle-on"></i> 3 Buttons &amp; Hero
+                        </button>
+                        <button type="button" class="designer-tab-btn" onclick="switchDesignerTab('offers', this)">
+                            <i class="fas fa-gift"></i> Offers &amp; Menu
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: Popsheet & Theme Colors -->
+                    <div id="pane-theme" class="designer-pane active">
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-swatchbook"></i> Theme &amp; Meal Mode</h2>
+                                <select id="editingThemeMeal" class="form-control" onchange="onEditingMealChange()">
+                                    <option value="lunch">Editing: ☀️ Lunch Theme</option>
+                                    <option value="dinner">Editing: 🌙 Dinner Theme</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:1rem;">
+                                <label>Active App Meal Override</label>
+                                <select id="uiMealOverride" class="form-control" onchange="renderPreview()">
+                                    <option value="auto" {% if home_config.meal_mode_override == 'auto' %}selected{% endif %}>Auto (Time-Based)</option>
+                                    <option value="lunch" {% if home_config.meal_mode_override == 'lunch' %}selected{% endif %}>Force Lunch Theme</option>
+                                    <option value="dinner" {% if home_config.meal_mode_override == 'dinner' %}selected{% endif %}>Force Dinner Theme</option>
+                                </select>
+                            </div>
+
+                            <div class="preset-row">
+                                <button type="button" class="preset-btn" onclick="applyPreset('orange')">🍊 Classic Orange</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('dark')">🌙 Midnight Dark</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('saffron')">🪔 Royal Saffron</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('emerald')">🌿 Emerald Fresh</button>
+                                <button type="button" class="preset-btn" onclick="applyPreset('berry')">🍇 Berry Violet</button>
+                            </div>
+
+                            <h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Top Popsheet / Header Colors</h3>
+                            <div class="color-grid" style="margin-bottom:1rem;">
+                                <div class="color-field">
+                                    <label>Top Popsheet Bg</label>
+                                    <input type="color" id="clr_popsheet_bg" oninput="syncColorField('popsheet_bg', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Popsheet Text/Icon</label>
+                                    <input type="color" id="clr_popsheet_text" oninput="syncColorField('popsheet_text', this.value)">
+                                </div>
+                            </div>
+
+                            <h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Home Screen Theme Colors</h3>
+                            <div class="color-grid">
+                                <div class="color-field">
+                                    <label>Primary Accent</label>
+                                    <input type="color" id="clr_primary" oninput="syncColorField('primary', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Secondary Accent</label>
+                                    <input type="color" id="clr_secondary" oninput="syncColorField('secondary', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Hero Card Bg</label>
+                                    <input type="color" id="clr_banner_bg" oninput="syncColorField('banner_bg', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Gradient Top</label>
+                                    <input type="color" id="clr_gradient_start" oninput="syncColorField('gradient_start', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Gradient Mid</label>
+                                    <input type="color" id="clr_gradient_mid" oninput="syncColorField('gradient_mid', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Gradient Bottom</label>
+                                    <input type="color" id="clr_gradient_end" oninput="syncColorField('gradient_end', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Card Surface</label>
+                                    <input type="color" id="clr_card_bg" oninput="syncColorField('card_bg', this.value)">
+                                </div>
+                                <div class="color-field">
+                                    <label>Bottom Nav Bg</label>
+                                    <input type="color" id="clr_nav_bg" oninput="syncColorField('nav_bg', this.value)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: Show & Hide Elements + Filters -->
+                    <div id="pane-visibility" class="designer-pane">
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-layer-group"></i> Home Screen Sections (Show / Hide)</h2>
+                            </div>
+                            <div class="toggle-list">
+                                {% set sec = home_config.sections %}
+                                <label class="toggle-item"><span>Top Popsheet Header</span><input type="checkbox" class="ui-sec" data-key="show_header" {% if sec.get('show_header', True) %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Announcement Ticker Bar</span><input type="checkbox" class="ui-sec" data-key="show_announcements" {% if sec.show_announcements %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Hero Banner Card</span><input type="checkbox" class="ui-sec" data-key="show_banner" {% if sec.show_banner %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Offers Section</span><input type="checkbox" class="ui-sec" data-key="show_offers_strip" {% if sec.show_offers_strip %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Search Bar</span><input type="checkbox" class="ui-sec" data-key="show_search" {% if sec.show_search %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Filter Chips Row</span><input type="checkbox" class="ui-sec" data-key="show_filters" {% if sec.show_filters %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>3 Mode Buttons Switcher</span><input type="checkbox" class="ui-sec" data-key="show_mode_switch" {% if sec.show_mode_switch %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Custom Thali CTA Banner</span><input type="checkbox" class="ui-sec" data-key="show_thali_cta" {% if sec.show_thali_cta %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Menu Food Cards Grid</span><input type="checkbox" class="ui-sec" data-key="show_menu_grid" {% if sec.get('show_menu_grid', True) %}checked{% endif %} onchange="renderPreview()"></label>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-filter"></i> Filter Bar Controls (Kya Show Ho / Kya Nahi)</h2>
+                            </div>
+                            <div class="toggle-list" style="margin-bottom:1rem;">
+                                <label class="toggle-item"><span>Show "All" Chip</span><input type="checkbox" class="ui-sec" data-key="show_all_filter" {% if sec.get('show_all_filter', True) %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Show "🟢 Veg" Chip</span><input type="checkbox" class="ui-sec" data-key="show_veg_filter" {% if sec.get('show_veg_filter', True) %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Show "🔴 Non-Veg" Chip</span><input type="checkbox" class="ui-sec" data-key="show_non_veg_filter" {% if sec.get('show_non_veg_filter', True) %}checked{% endif %} onchange="renderPreview()"></label>
+                                <label class="toggle-item"><span>Show "💰 Under ₹150" Chip</span><input type="checkbox" class="ui-sec" data-key="show_under150_filter" {% if sec.get('show_under150_filter', True) %}checked{% endif %} onchange="renderPreview()"></label>
+                            </div>
+                            <h3 style="margin-bottom:0.5rem; font-size:0.9rem;">Cuisine Filter Chips</h3>
+                            <div class="chips-checkbox-grid">
+                                {% set cats = [
+                                    ('thali', '🍛 Thali'),
+                                    ('bihari', '🍲 Bihari'),
+                                    ('biryani-rice', '🍚 Biryani & Rice'),
+                                    ('punjabi', '🧈 Punjabi'),
+                                    ('north-indian', '🥘 North Indian'),
+                                    ('south-indian', '🌶️ South Indian'),
+                                    ('gujarati', '🥬 Gujarati')
+                                ] %}
+                                {% for slug, label in cats %}
+                                <label class="chip-check">
+                                    <input type="checkbox" class="ui-cat" value="{{ slug }}" data-label="{{ label }}" {% if slug in home_config.visible_categories %}checked{% endif %} onchange="renderPreview()">
+                                    <span>{{ label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: 3 Mode Buttons & Hero Card -->
+                    <div id="pane-modes" class="designer-pane">
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-th-large"></i> 3 Mode Buttons (Name, Show/Hide &amp; Default)</h2>
+                            </div>
+                            <div class="form-group" style="margin-bottom:1rem;">
+                                <label>By Default Kaunsa Button Active Rahega?</label>
+                                <select id="uiDefaultMode" class="form-control" onchange="renderPreview()">
+                                    <option value="thali" {% if home_config.default_home_mode == 'thali' %}selected{% endif %}>Make My Thali</option>
+                                    <option value="meal" {% if home_config.default_home_mode == 'meal' %}selected{% endif %}>Lunch / Dinner</option>
+                                    <option value="antykitch" {% if home_config.default_home_mode == 'antykitch' %}selected{% endif %}>Antykitch</option>
+                                </select>
+                            </div>
+
+                            <div class="control-form-grid">
+                                <div class="quick-item-row">
+                                    <div style="flex:1; margin-right:10px;">
+                                        <label class="muted-text">Button 1 Label (Thali)</label>
+                                        <input type="text" id="lbl_thali" class="form-control" style="width:100%;" value="{{ home_config.mode_labels.thali }}" oninput="renderPreview()">
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" class="ui-mode" data-key="thali" {% if home_config.enabled_modes.thali %}checked{% endif %} onchange="renderPreview()">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="quick-item-row">
+                                    <div style="flex:1; margin-right:10px; display:flex; gap:8px;">
+                                        <div style="flex:1;">
+                                            <label class="muted-text">Button 2 Lunch Label</label>
+                                            <input type="text" id="lbl_meal_lunch" class="form-control" style="width:100%;" value="{{ home_config.mode_labels.meal_lunch }}" oninput="renderPreview()">
+                                        </div>
+                                        <div style="flex:1;">
+                                            <label class="muted-text">Button 2 Dinner Label</label>
+                                            <input type="text" id="lbl_meal_dinner" class="form-control" style="width:100%;" value="{{ home_config.mode_labels.meal_dinner }}" oninput="renderPreview()">
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" class="ui-mode" data-key="meal" {% if home_config.enabled_modes.meal %}checked{% endif %} onchange="renderPreview()">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="quick-item-row">
+                                    <div style="flex:1; margin-right:10px;">
+                                        <label class="muted-text">Button 3 Label (Antykitch)</label>
+                                        <input type="text" id="lbl_antykitch" class="form-control" style="width:100%;" value="{{ home_config.mode_labels.antykitch }}" oninput="renderPreview()">
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" class="ui-mode" data-key="antykitch" {% if home_config.enabled_modes.antykitch %}checked{% endif %} onchange="renderPreview()">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-id-card"></i> Hero Card Content Editor</h2>
+                            </div>
+                            <div class="control-grid">
+                                <div class="banner-edit-card">
+                                    <h3>☀️ Lunch Hero Card</h3>
+                                    <div class="form-group"><label>Pill</label><input type="text" id="uiLunchPill" value="{{ home_config.banners.lunch.pill }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>Title</label><input type="text" id="uiLunchTitle" value="{{ home_config.banners.lunch.title }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>Subtitle</label><input type="text" id="uiLunchSubtitle" value="{{ home_config.banners.lunch.subtitle }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>Hours</label><input type="text" id="uiLunchHours" value="{{ home_config.banners.lunch.hours }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>CTA Text</label><input type="text" id="uiLunchCta" value="{{ home_config.banners.lunch.cta_text }}" oninput="renderPreview()"></div>
+                                </div>
+                                <div class="banner-edit-card">
+                                    <h3>🌙 Dinner Hero Card</h3>
+                                    <div class="form-group"><label>Pill</label><input type="text" id="uiDinnerPill" value="{{ home_config.banners.dinner.pill }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>Title</label><input type="text" id="uiDinnerTitle" value="{{ home_config.banners.dinner.title }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>Subtitle</label><input type="text" id="uiDinnerSubtitle" value="{{ home_config.banners.dinner.subtitle }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>Hours</label><input type="text" id="uiDinnerHours" value="{{ home_config.banners.dinner.hours }}" oninput="renderPreview()"></div>
+                                    <div class="form-group"><label>CTA Text</label><input type="text" id="uiDinnerCta" value="{{ home_config.banners.dinner.cta_text }}" oninput="renderPreview()"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: Offers & Menu -->
+                    <div id="pane-offers" class="designer-pane">
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-percentage"></i> Offers Section Settings</h2>
+                                <a href="{{ url_for('admin_add_offer') }}" class="view-all-btn">+ Add Offer</a>
+                            </div>
+                            <div class="form-group" style="margin-bottom:1rem;">
+                                <label>Offers Section Title</label>
+                                <input type="text" id="uiOffersTitle" class="form-control" value="{{ home_config.get('offers_section_title', 'Special Offers for You') }}" oninput="renderPreview()">
+                            </div>
+                            <div class="quick-list">
+                                {% for offer in offers %}
+                                <div class="quick-item-row">
+                                    <div>
+                                        <strong>{{ offer.title }}</strong> (<code>{{ offer.code }}</code>)
+                                        <div class="muted-text">Active: {{ 'Yes' if offer.is_active else 'No' }}</div>
+                                    </div>
+                                    <label class="switch" title="Show on Home Screen">
+                                        <input type="checkbox" {% if offer.get('show_on_home', True) %}checked{% endif %}
+                                            onchange="quickToggleUI('offer', '{{ offer._id }}', 'show_on_home', this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="dashboard-section">
+                            <div class="section-header">
+                                <h2><i class="fas fa-hamburger"></i> Menu Items on Home</h2>
+                                <a href="{{ url_for('admin_food_items') }}" class="view-all-btn">Manage All</a>
+                            </div>
+                            <div class="quick-list">
+                                {% for item in food_items %}
+                                <div class="quick-item-row">
+                                    <div>
+                                        <strong>{{ item.name }}</strong>
+                                        <span class="muted-text">({{ item.meal_type|title }} · ₹{{ item.price }})</span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" {% if item.is_available %}checked{% endif %}
+                                            onchange="quickToggleUI('food_item', '{{ item._id }}', 'is_available', this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Live Mobile Phone Preview -->
+                <div class="phone-preview-wrap">
+                    <div class="phone-frame" id="phoneFrame">
+                        <div class="phone-statusbar" id="pvStatusBar">
+                            <span>9:41</span>
+                            <span>📶 🔋 100%</span>
+                        </div>
+                        <!-- Top Popsheet Header -->
+                        <div class="phone-popsheet-header" id="pvHeader">
+                            <div>
+                                <div style="font-size:13px; font-weight:800;">☀️ Tefeen Service</div>
+                                <div style="font-size:10px; opacity:0.88;">📍 Patna, Bihar · Live</div>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <span style="background:rgba(255,255,255,0.25); padding:4px 8px; border-radius:999px; font-size:10px; font-weight:700;">🔔 2</span>
+                            </div>
+                        </div>
+
+                        <div class="phone-scroll" id="pvScroll">
+                            <div class="pv-ann" id="pvAnn">🍽️ Lunch Delivery: 12:00 PM - 2:00 PM</div>
+
+                            <!-- Hero Card -->
+                            <div class="pv-hero" id="pvHero">
+                                <div class="pv-pill" id="pvHeroPill">LUNCH SPECIAL</div>
+                                <div style="font-size:19px; font-weight:800;" id="pvHeroTitle">Tefeen Service</div>
+                                <div style="font-size:11px; opacity:0.92; margin-top:2px;" id="pvHeroSub">Fresh Home-Style Indian Meals</div>
+                                <div style="font-size:10px; opacity:0.85; margin-top:4px;" id="pvHeroHours">Delivery Time: 12:00 PM - 2:00 PM</div>
+                                <div class="pv-cta" id="pvHeroCta">Order Now</div>
+                            </div>
+
+                            <!-- Offers Section -->
+                            <div id="pvOffersWrap">
+                                <div class="pv-offers-title" id="pvOffersTitle">Special Offers for You</div>
+                                <div class="pv-offers-row" id="pvOffersRow">
+                                    {% for offer in offers if offer.is_active and offer.get('show_on_home', True) %}
+                                    <div class="pv-offer-card">
+                                        <div style="font-weight:800;">🎁 {{ offer.title }}</div>
+                                        <div style="font-size:10px; font-weight:700; margin-top:2px;">Code: {{ offer.code }}</div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Search Bar -->
+                            <div class="pv-search" id="pvSearch">
+                                <span>🔍 Search for food items...</span>
+                                <span class="pv-search-btn" id="pvSearchBtn">Search</span>
+                            </div>
+
+                            <!-- Filters -->
+                            <div class="pv-filters" id="pvFilters"></div>
+
+                            <!-- 3 Mode Buttons -->
+                            <div class="pv-modes" id="pvModes"></div>
+
+                            <!-- Custom Thali CTA -->
+                            <div class="pv-thali-cta" id="pvThaliCta">✨ Build Your Own Custom Thali →</div>
+
+                            <!-- Menu Grid -->
+                            <div id="pvMenuGrid">
+                                {% for item in food_items[:4] %}
+                                <div class="pv-menu-card">
+                                    <div>
+                                        <div style="font-size:12px; font-weight:800;">{{ '🟢' if item.is_veg else '🔴' }} {{ item.name }}</div>
+                                        <div style="font-size:10px; opacity:0.75;">{{ item.cuisine_type }} · ₹{{ item.price }}</div>
+                                    </div>
+                                    <span class="pv-add-btn" style="padding:5px 10px; border-radius:999px; color:#fff; font-size:10px; font-weight:700;">+ Add</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="phone-bottom-nav" id="pvBottomNav">
+                            <span id="pvNavHome">🏠 Home</span>
+                            <span>📦 Orders</span>
+                            <span>🛒 Cart</span>
+                            <span>👤 Profile</span>
+                        </div>
+                    </div>
+                    <small class="muted-text" style="margin-top:8px;">Real-time interactive preview of your User App Home Screen</small>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const themeState = {{ home_config.theme_colors | tojson }};
+        const PRESETS = {
+            orange: {
+                popsheet_bg: '#FF924C', popsheet_text: '#FFFFFF',
+                primary: '#FF6B35', secondary: '#F7931E', banner_bg: '#FF7A3D',
+                gradient_start: '#FF9A56', gradient_mid: '#FFAD56', gradient_end: '#FFC947',
+                card_bg: '#FFFFFF', nav_bg: '#FFFFFF'
+            },
+            dark: {
+                popsheet_bg: '#1A1A2E', popsheet_text: '#FFFFFF',
+                primary: '#6366F1', secondary: '#8B5CF6', banner_bg: '#26345A',
+                gradient_start: '#1A1A2E', gradient_mid: '#16213E', gradient_end: '#0F3460',
+                card_bg: '#1E2746', nav_bg: '#12182E'
+            },
+            saffron: {
+                popsheet_bg: '#D97706', popsheet_text: '#FFFFFF',
+                primary: '#EA580C', secondary: '#F59E0B', banner_bg: '#C2410C',
+                gradient_start: '#FDE68A', gradient_mid: '#FCD34D', gradient_end: '#F59E0B',
+                card_bg: '#FFFBEB', nav_bg: '#FFFFFF'
+            },
+            emerald: {
+                popsheet_bg: '#047857', popsheet_text: '#FFFFFF',
+                primary: '#059669', secondary: '#10B981', banner_bg: '#065F46',
+                gradient_start: '#A7F3D0', gradient_mid: '#6EE7B7', gradient_end: '#34D399',
+                card_bg: '#ECFDF5', nav_bg: '#FFFFFF'
+            },
+            berry: {
+                popsheet_bg: '#5B21B6', popsheet_text: '#FFFFFF',
+                primary: '#7C3AED', secondary: '#EC4899', banner_bg: '#4C1D95',
+                gradient_start: '#DDD6FE', gradient_mid: '#C4B5FD', gradient_end: '#A78BFA',
+                card_bg: '#F5F3FF', nav_bg: '#FFFFFF'
+            }
+        };
+
+        function switchDesignerTab(name, btn) {
+            document.querySelectorAll('.designer-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.designer-pane').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('pane-' + name).classList.add('active');
+        }
+
+        function currentEditMeal() {
+            return document.getElementById('editingThemeMeal').value;
+        }
+
+        function loadColorInputs() {
+            const meal = currentEditMeal();
+            const c = themeState[meal];
+            Object.keys(c).forEach(k => {
+                const el = document.getElementById('clr_' + k);
+                if (el && /^#[0-9A-Fa-f]{6}$/.test(c[k])) el.value = c[k];
+            });
+        }
+
+        function onEditingMealChange() {
+            loadColorInputs();
+            renderPreview();
+        }
+
+        function syncColorField(key, val) {
+            themeState[currentEditMeal()][key] = val;
+            renderPreview();
+        }
+
+        function applyPreset(name) {
+            const meal = currentEditMeal();
+            themeState[meal] = { ...PRESETS[name] };
+            loadColorInputs();
+            renderPreview();
+        }
+
+        function showDesignerToast(msg, isError = false) {
+            const el = document.getElementById('designerToast');
+            el.textContent = msg;
+            el.className = 'live-toast ' + (isError ? 'error' : 'success');
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        function getSectionFlag(key) {
+            const el = document.querySelector(`.ui-sec[data-key="${key}"]`);
+            return el ? el.checked : true;
+        }
+
+        function renderPreview() {
+            const override = document.getElementById('uiMealOverride').value;
+            const meal = override === 'auto' ? currentEditMeal() : override;
+            const c = themeState[meal] || themeState.lunch;
+            const isDark = meal === 'dinner';
+            const txtColor = isDark ? '#F1F5F9' : '#1F2937';
+
+            // Phone Background Gradient
+            const frame = document.getElementById('phoneFrame');
+            frame.style.background = `linear-gradient(180deg, ${c.gradient_start}, ${c.gradient_mid}, ${c.gradient_end})`;
+
+            // Top Popsheet Header
+            const hdr = document.getElementById('pvHeader');
+            hdr.style.display = getSectionFlag('show_header') ? 'flex' : 'none';
+            hdr.style.background = c.popsheet_bg;
+            hdr.style.color = c.popsheet_text;
+
+            // Announcement
+            const ann = document.getElementById('pvAnn');
+            ann.style.display = getSectionFlag('show_announcements') ? 'block' : 'none';
+            ann.style.color = txtColor;
+
+            // Hero Card
+            const hero = document.getElementById('pvHero');
+            hero.style.display = getSectionFlag('show_banner') ? 'block' : 'none';
+            hero.style.background = c.banner_bg;
+            document.getElementById('pvHeroPill').textContent = document.getElementById(isDark ? 'uiDinnerPill' : 'uiLunchPill').value;
+            document.getElementById('pvHeroTitle').textContent = document.getElementById(isDark ? 'uiDinnerTitle' : 'uiLunchTitle').value;
+            document.getElementById('pvHeroSub').textContent = document.getElementById(isDark ? 'uiDinnerSubtitle' : 'uiLunchSubtitle').value;
+            document.getElementById('pvHeroHours').textContent = 'Delivery Time: ' + document.getElementById(isDark ? 'uiDinnerHours' : 'uiLunchHours').value;
+            const cta = document.getElementById('pvHeroCta');
+            cta.textContent = document.getElementById(isDark ? 'uiDinnerCta' : 'uiLunchCta').value;
+            cta.style.color = c.primary;
+
+            // Offers
+            const offersWrap = document.getElementById('pvOffersWrap');
+            offersWrap.style.display = getSectionFlag('show_offers_strip') ? 'block' : 'none';
+            const offersTitle = document.getElementById('pvOffersTitle');
+            offersTitle.textContent = document.getElementById('uiOffersTitle').value || 'Special Offers for You';
+            offersTitle.style.color = txtColor;
+            document.querySelectorAll('.pv-offer-card').forEach(card => {
+                card.style.background = c.card_bg;
+                card.style.borderColor = c.primary;
+                card.style.color = txtColor;
+            });
+
+            // Search
+            const srch = document.getElementById('pvSearch');
+            srch.style.display = getSectionFlag('show_search') ? 'flex' : 'none';
+            srch.style.color = txtColor;
+            document.getElementById('pvSearchBtn').style.background = c.primary;
+
+            // Filters
+            const flt = document.getElementById('pvFilters');
+            flt.style.display = getSectionFlag('show_filters') ? 'flex' : 'none';
+            const chips = [];
+            if (getSectionFlag('show_all_filter')) chips.push({ text: 'All', active: true });
+            if (getSectionFlag('show_veg_filter')) chips.push({ text: '🟢 Veg' });
+            if (getSectionFlag('show_non_veg_filter')) chips.push({ text: '🔴 Non-Veg' });
+            if (getSectionFlag('show_under150_filter')) chips.push({ text: '💰 Under ₹150' });
+            document.querySelectorAll('.ui-cat:checked').forEach(cb => {
+                chips.push({ text: cb.dataset.label });
+            });
+            flt.innerHTML = chips.map(ch =>
+                `<span class="pv-chip" style="background:${ch.active ? c.primary : c.card_bg}; color:${ch.active ? '#fff' : txtColor};">${ch.text}</span>`
+            ).join('');
+
+            // 3 Mode Buttons
+            const modesEl = document.getElementById('pvModes');
+            modesEl.style.display = getSectionFlag('show_mode_switch') ? 'flex' : 'none';
+            const defMode = document.getElementById('uiDefaultMode').value;
+            const modeBtns = [
+                { key: 'thali', label: document.getElementById('lbl_thali').value },
+                { key: 'meal', label: document.getElementById(isDark ? 'lbl_meal_dinner' : 'lbl_meal_lunch').value },
+                { key: 'antykitch', label: document.getElementById('lbl_antykitch').value },
+            ].filter(m => {
+                const cb = document.querySelector(`.ui-mode[data-key="${m.key}"]`);
+                return cb ? cb.checked : true;
+            });
+            modesEl.innerHTML = modeBtns.map(m => {
+                const active = m.key === defMode;
+                return `<div class="pv-mode-btn" style="background:${active ? c.primary : 'transparent'}; color:${active ? '#fff' : txtColor};">${m.label}</div>`;
+            }).join('');
+
+            // Thali CTA
+            const thaliCta = document.getElementById('pvThaliCta');
+            thaliCta.style.display = getSectionFlag('show_thali_cta') ? 'block' : 'none';
+            thaliCta.style.background = c.primary;
+
+            // Menu Cards
+            const menuGrid = document.getElementById('pvMenuGrid');
+            menuGrid.style.display = getSectionFlag('show_menu_grid') ? 'block' : 'none';
+            document.querySelectorAll('.pv-menu-card').forEach(mc => {
+                mc.style.background = c.card_bg;
+                mc.style.color = txtColor;
+            });
+            document.querySelectorAll('.pv-add-btn').forEach(b => {
+                b.style.background = c.primary;
+            });
+
+            // Bottom Nav
+            const nav = document.getElementById('pvBottomNav');
+            nav.style.background = c.nav_bg;
+            nav.style.color = isDark ? '#94A3B8' : '#666666';
+            document.getElementById('pvNavHome').style.color = c.primary;
+        }
+
+        async function saveUIDesign() {
+            const sections = {};
+            document.querySelectorAll('.ui-sec').forEach(cb => {
+                sections[cb.dataset.key] = cb.checked;
+            });
+            const enabled_modes = {};
+            document.querySelectorAll('.ui-mode').forEach(cb => {
+                enabled_modes[cb.dataset.key] = cb.checked;
+            });
+            const visible_categories = [];
+            document.querySelectorAll('.ui-cat:checked').forEach(cb => {
+                visible_categories.push(cb.value);
+            });
+
+            const payload = {
+                meal_mode_override: document.getElementById('uiMealOverride').value,
+                default_home_mode: document.getElementById('uiDefaultMode').value,
+                offers_section_title: document.getElementById('uiOffersTitle').value,
+                sections,
+                enabled_modes,
+                mode_labels: {
+                    thali: document.getElementById('lbl_thali').value,
+                    meal_lunch: document.getElementById('lbl_meal_lunch').value,
+                    meal_dinner: document.getElementById('lbl_meal_dinner').value,
+                    antykitch: document.getElementById('lbl_antykitch').value,
+                },
+                theme_colors: themeState,
+                visible_categories,
+                banners: {
+                    lunch: {
+                        pill: document.getElementById('uiLunchPill').value,
+                        title: document.getElementById('uiLunchTitle').value,
+                        subtitle: document.getElementById('uiLunchSubtitle').value,
+                        hours: document.getElementById('uiLunchHours').value,
+                        cta_text: document.getElementById('uiLunchCta').value,
+                    },
+                    dinner: {
+                        pill: document.getElementById('uiDinnerPill').value,
+                        title: document.getElementById('uiDinnerTitle').value,
+                        subtitle: document.getElementById('uiDinnerSubtitle').value,
+                        hours: document.getElementById('uiDinnerHours').value,
+                        cta_text: document.getElementById('uiDinnerCta').value,
+                    }
+                }
+            };
+
+            try {
+                const res = await fetch('/admin/api/home-config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showDesignerToast('✅ Home Screen UI Design saved & pushed live!');
+                } else {
+                    showDesignerToast('❌ Save failed', true);
+                }
+            } catch (e) {
+                showDesignerToast('❌ Network error', true);
+            }
+        }
+
+        async function quickToggleUI(target, id, field, value) {
+            try {
+                const res = await fetch('/admin/api/quick-toggle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target, id, field, value }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showDesignerToast('✅ Updated live!');
+                }
+            } catch (e) {
+                showDesignerToast('❌ Network error', true);
+            }
+        }
+
+        loadColorInputs();
+        renderPreview();
+    </script>
+</body>
+</html>

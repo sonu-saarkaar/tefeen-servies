@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Orders Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_home_ui_designer') }}">
+                    <i class="fas fa-palette"></i>
+                    Home UI Designer
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_home_control') }}">
+                    <i class="fas fa-sliders-h"></i>
+                    Home Control
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <div>
+                <h1>Orders Management</h1>
+                <small class="header-subtitle">All App &amp; Website Orders · Regular &amp; Custom Thali · Real-Time Updates</small>
+            </div>
+            <div class="header-actions">
+                <span class="live-pill" id="ordersLivePill">
+                    <span class="live-dot"></span>
+                    <span id="ordersLiveText">LIVE</span>
+                </span>
+                <button onclick="exportData('orders')" class="export-btn">
+                    <i class="fas fa-download"></i>
+                    Export Orders
+                </button>
+                <a href="/" target="_blank" class="view-site-btn">
+                    <i class="fas fa-external-link-alt"></i>
+                    View Site
+                </a>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            <div id="ordersLiveToast" class="live-toast" style="display:none;"></div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Summary KPI Strip -->
+            <div class="stats-grid" style="margin-bottom: 1.25rem;">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-shopping-bag"></i></div>
+                    <div class="stat-content">
+                        <h3 id="sumTotal">{{ summary.total }}</h3>
+                        <p>Total Orders</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-fire"></i></div>
+                    <div class="stat-content">
+                        <h3 id="sumPrep">{{ summary.preparing }}</h3>
+                        <p>Preparing · <span id="sumWay">{{ summary.on_the_way }}</span> On the way</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-utensils"></i></div>
+                    <div class="stat-content">
+                        <h3 id="sumThali">{{ summary.thali_count }}</h3>
+                        <p>Custom Thali Orders</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                    <div class="stat-content">
+                        <h3 id="sumRev">₹{{ summary.revenue|int }}</h3>
+                        <p>Total Revenue (<span id="sumDone">{{ summary.delivered }}</span> delivered)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label>Status:</label>
+                    <select id="statusFilter">
+                        <option value="">All</option>
+                        <option value="preparing">Preparing</option>
+                        <option value="on-the-way">On the way</option>
+                        <option value="delivered">Delivered</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Meal Type:</label>
+                    <select id="mealTypeFilter">
+                        <option value="">All</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Order Type:</label>
+                    <select id="orderTypeFilter">
+                        <option value="">All</option>
+                        <option value="thali">🍛 Custom Thali</option>
+                        <option value="regular">🛍️ Regular</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Source:</label>
+                    <select id="sourceFilter">
+                        <option value="">All</option>
+                        <option value="app">📱 App</option>
+                        <option value="website">🌐 Website</option>
+                    </select>
+                </div>
+
+                <div class="filter-group" style="flex:1; min-width:220px;">
+                    <label>Search:</label>
+                    <input type="text" id="searchInput" placeholder="Search order ID, customer, item, phone...">
+                </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Order &amp; Type</th>
+                            <th>Customer &amp; Address</th>
+                            <th>Contact</th>
+                            <th>Items / Thali Breakdown</th>
+                            <th>Amount &amp; Payment</th>
+                            <th>Status</th>
+                            <th>Meal</th>
+                            <th>Order Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody">
+                        {% for order in orders %}
+                        {% set is_thali = order.thali_name is defined and order.thali_name %}
+                        {% set src = order.get('source', 'app') %}
+                        <tr data-order-id="{{ order._id }}"
+                            data-status="{{ order.status }}"
+                            data-meal-type="{{ order.meal_type }}"
+                            data-order-type="{{ 'thali' if is_thali else 'regular' }}"
+                            data-source="{{ src }}">
+                            <td>
+                                <strong>#{{ order._id }}</strong>
+                                <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;">
+                                    {% if is_thali %}
+                                        <span class="thali-badge">🍛 {{ order.thali_name }}</span>
+                                    {% else %}
+                                        <span class="regular-badge">🛍️ Regular</span>
+                                    {% endif %}
+                                    {% if src == 'website' %}
+                                        <span class="source-badge web">🌐 Website</span>
+                                    {% else %}
+                                        <span class="source-badge app">📱 App</span>
+                                    {% endif %}
+                                    {% if order.delivery_type == 'instant' %}
+                                        <span class="thali-badge">⚡ Instant</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="customer-info">
+                                    <strong>{{ order.user_name }}</strong>
+                                    <div class="muted-text" style="margin-top:2px;">📍 {{ order.delivery_address or 'No address' }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="contact-info">
+                                    <div><i class="fas fa-envelope"></i> {{ order.user_email or '-' }}</div>
+                                    <div><i class="fas fa-phone"></i> {{ order.user_phone or '-' }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="order-items">
+                                    {% for item in order.order_items %}
+                                    <div class="order-item">
+                                        <strong>{{ item.quantity }}×</strong> {{ item.name }}
+                                        <span class="muted-text">(₹{{ item.price }})</span>
+                                    </div>
+                                    {% endfor %}
+                                    {% if order.promo_code %}
+                                    <div class="muted-text" style="margin-top:3px;">
+                                        🎁 Promo <code>{{ order.promo_code }}</code> (-₹{{ order.promo_discount|int }})
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <strong style="font-size:1rem;">₹{{ order.total_amount }}</strong>
+                                <div class="muted-text" style="margin-top:2px;">
+                                    {{ order.get('payment_method', 'Pay After Delivery') }}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ order.status }}">
+                                    {{ order.status.replace('-', ' ').title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="meal-type-badge meal-{{ order.meal_type }}">
+                                    {{ '☀️' if order.meal_type == 'lunch' else '🌙' }} {{ order.meal_type.title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <div>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</div>
+                                {% if order.estimated_delivery %}
+                                <small class="muted-text">ETA: {{ order.estimated_delivery.strftime('%H:%M') }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-buttons" style="flex-direction:column; align-items:flex-start; gap:6px;">
+                                    <div class="status-actions-mini">
+                                        <button type="button" class="status-mini-btn {% if order.status == 'preparing' %}active{% endif %}" onclick="updateOrderStatusLive('{{ order._id }}', 'preparing')">Prep</button>
+                                        <button type="button" class="status-mini-btn {% if order.status == 'on-the-way' %}active{% endif %}" onclick="updateOrderStatusLive('{{ order._id }}', 'on-the-way')">Way</button>
+                                        <button type="button" class="status-mini-btn {% if order.status == 'delivered' %}active{% endif %}" onclick="updateOrderStatusLive('{{ order._id }}', 'delivered')">Done</button>
+                                    </div>
+                                    <button onclick="viewOrderDetails('{{ order._id }}')" class="view-btn" title="View Full Order Details">
+                                        <i class="fas fa-eye"></i> Details
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" style="text-align:center; padding:2rem; color:#6b7280;">No orders yet. Orders from the App and Website will appear here in real time.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Order Details Modal -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Order Details</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="orderDetails"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        function showOrderToast(msg, isError = false) {
+            const toast = document.getElementById('ordersLiveToast');
+            toast.textContent = msg;
+            toast.className = 'live-toast ' + (isError ? 'error' : 'success');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3500);
+        }
+
+        function playChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (_) {}
+        }
+
+        async function updateOrderStatusLive(orderId, status) {
+            try {
+                const res = await fetch(`/admin/api/orders/${encodeURIComponent(orderId)}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status }),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showOrderToast(`✅ #${orderId} updated to ${status}`);
+                    setTimeout(() => window.location.reload(), 450);
+                } else {
+                    showOrderToast('❌ ' + (data.message || 'Update failed'), true);
+                }
+            } catch (e) {
+                showOrderToast('❌ Network error', true);
+            }
+        }
+
+        function viewOrderDetails(orderId) {
+            const row = document.querySelector(`tr[data-order-id="${orderId}"]`);
+            if (!row) return;
+            const cells = row.querySelectorAll('td');
+            document.getElementById('orderDetails').innerHTML = `
+                <div class="order-details">
+                    <div class="detail-section">
+                        <h3>Order Information</h3>
+                        <p>${cells[0].innerHTML}</p>
+                        <p><strong>Status:</strong> ${cells[5].textContent.trim()}</p>
+                        <p><strong>Meal:</strong> ${cells[6].textContent.trim()}</p>
+                        <p><strong>Time:</strong> ${cells[7].textContent.trim()}</p>
+                        <p><strong>Amount &amp; Payment:</strong> ${cells[4].textContent.trim()}</p>
+                    </div>
+                    <div class="detail-section">
+                        <h3>Customer &amp; Contact</h3>
+                        <div>${cells[1].innerHTML}</div>
+                        <div style="margin-top:8px;">${cells[2].innerHTML}</div>
+                    </div>
+                    <div class="detail-section">
+                        <h3>Items / Thali Breakdown</h3>
+                        <div>${cells[3].innerHTML}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('orderModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('orderModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('orderModal');
+            if (event.target === modal) modal.style.display = 'none';
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusFilter = document.getElementById('statusFilter');
+            const mealTypeFilter = document.getElementById('mealTypeFilter');
+            const orderTypeFilter = document.getElementById('orderTypeFilter');
+            const sourceFilter = document.getElementById('sourceFilter');
+            const searchInput = document.getElementById('searchInput');
+
+            function applyFilters() {
+                const sVal = statusFilter.value;
+                const mVal = mealTypeFilter.value;
+                const tVal = orderTypeFilter.value;
+                const srcVal = sourceFilter.value;
+                const q = searchInput.value.toLowerCase();
+
+                document.querySelectorAll('#ordersTableBody tr').forEach(row => {
+                    if (!row.dataset.orderId) return;
+                    let show = true;
+                    if (sVal && row.dataset.status !== sVal) show = false;
+                    if (mVal && row.dataset.mealType !== mVal) show = false;
+                    if (tVal && row.dataset.orderType !== tVal) show = false;
+                    if (srcVal && row.dataset.source !== srcVal) show = false;
+                    if (q && !row.textContent.toLowerCase().includes(q)) show = false;
+                    row.style.display = show ? 'table-row' : 'none';
+                });
+            }
+
+            [statusFilter, mealTypeFilter, orderTypeFilter, sourceFilter].forEach(el => {
+                if (el) el.addEventListener('change', applyFilters);
+            });
+            if (searchInput) searchInput.addEventListener('input', applyFilters);
+        });
+
+        // Live SSE Stream
+        (function() {
+            if (!window.EventSource) return;
+            const pill = document.getElementById('ordersLivePill');
+            const label = document.getElementById('ordersLiveText');
+            const es = new EventSource('/admin/api/live-events');
+            es.addEventListener('connected', () => {
+                pill.classList.remove('disconnected');
+                label.textContent = 'LIVE';
+            });
+            const handleNew = (prefix, e) => {
+                playChime();
+                try {
+                    const parsed = JSON.parse(e.data);
+                    const ord = parsed.payload && parsed.payload.order;
+                    showOrderToast(`${prefix} #${ord?._id || ''} — ₹${ord?.total_amount || 0}`);
+                } catch (_) {
+                    showOrderToast(`${prefix} received!`);
+                }
+                setTimeout(() => window.location.reload(), 900);
+            };
+            es.addEventListener('new_order', (e) => handleNew('🛍️ New Order!', e));
+            es.addEventListener('new_thali_order', (e) => handleNew('🍛 New Custom Thali Order!', e));
+            es.onerror = () => {
+                pill.classList.add('disconnected');
+                label.textContent = 'RECONNECTING...';
+            };
+        })();
+    </script>
+
+    <style>
+        .source-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .source-badge.app {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .source-badge.web {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: #fff;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 12px;
+            width: 85%;
+            max-width: 620px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-body { padding: 1.5rem; }
+        .close {
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: #666;
+        }
+        .detail-section {
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.9rem;
+            border-bottom: 1px solid #eee;
+        }
+        .detail-section:last-child { border-bottom: none; }
+        .detail-section h3 { margin-bottom: 0.5rem; color: #333; }
+        .detail-section p { margin: 0.25rem 0; color: #555; }
+        .action-buttons { display: flex; gap: 0.5rem; }
+        .view-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .export-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 0.65rem 1.1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .order-item { margin: 0.2rem 0; font-size: 0.88rem; }
+    </style>
+</body>
+</html>

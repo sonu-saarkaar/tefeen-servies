@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Methods - Tefeen Service</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' + theme + '_theme.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="{{ theme }}-theme">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="sun-icon">
+                    {% if meal_type == 'lunch' %}
+                        <i class="fas fa-sun"></i>
+                    {% else %}
+                        <i class="fas fa-moon"></i>
+                    {% endif %}
+                </div>
+                <div class="logo-text">
+                    <h1>Tefeen Service</h1>
+                    <div class="time-display">
+                        <span class="meal-time">Payment Methods</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="/profile?meal_type={{ meal_type }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> Back to Profile
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Separator Line -->
+    <div class="separator"></div>
+
+    <!-- Payment Methods Content -->
+    <main class="payment-main">
+        <div class="container">
+            <div class="payment-container">
+                <div class="payment-header">
+                    <h2>Payment Methods</h2>
+                    <p>Manage your payment methods for quick checkout</p>
+                </div>
+
+                <!-- Payment Methods List -->
+                <div class="payment-methods">
+                    <h3>Your Payment Methods</h3>
+                    
+                    <!-- Demo Payment Methods -->
+                    <div class="payment-methods-list">
+                        <div class="payment-method-card">
+                            <div class="payment-method-info">
+                                <div class="payment-method-icon">
+                                    <i class="fab fa-cc-visa"></i>
+                                </div>
+                                <div class="payment-method-details">
+                                    <div class="payment-method-name">Visa Card</div>
+                                    <div class="payment-method-number">**** **** **** 1234</div>
+                                    <div class="payment-method-expiry">Expires 12/25</div>
+                                </div>
+                            </div>
+                            <div class="payment-method-actions">
+                                <button class="edit-btn">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="delete-btn">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="payment-method-card">
+                            <div class="payment-method-info">
+                                <div class="payment-method-icon">
+                                    <i class="fab fa-cc-mastercard"></i>
+                                </div>
+                                <div class="payment-method-details">
+                                    <div class="payment-method-name">Mastercard</div>
+                                    <div class="payment-method-number">**** **** **** 5678</div>
+                                    <div class="payment-method-expiry">Expires 08/26</div>
+                                </div>
+                            </div>
+                            <div class="payment-method-actions">
+                                <button class="edit-btn">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="delete-btn">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="payment-method-card">
+                            <div class="payment-method-info">
+                                <div class="payment-method-icon">
+                                    <i class="fas fa-mobile-alt"></i>
+                                </div>
+                                <div class="payment-method-details">
+                                    <div class="payment-method-name">UPI</div>
+                                    <div class="payment-method-number">john@paytm</div>
+                                    <div class="payment-method-expiry">Active</div>
+                                </div>
+                            </div>
+                            <div class="payment-method-actions">
+                                <button class="edit-btn">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="delete-btn">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add New Payment Method -->
+                <div class="add-payment-section">
+                    <h3>Add New Payment Method</h3>
+                    <div class="payment-options">
+                        <button class="payment-option-btn" onclick="showAddForm('card')">
+                            <i class="fab fa-cc-visa"></i>
+                            <span>Add Card</span>
+                        </button>
+                        <button class="payment-option-btn" onclick="showAddForm('upi')">
+                            <i class="fas fa-mobile-alt"></i>
+                            <span>Add UPI</span>
+                        </button>
+                        <button class="payment-option-btn" onclick="showAddForm('netbanking')">
+                            <i class="fas fa-university"></i>
+                            <span>Net Banking</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Payment Security Info -->
+                <div class="payment-security">
+                    <h3>Payment Security</h3>
+                    <div class="security-features">
+                        <div class="security-feature">
+                            <i class="fas fa-shield-alt"></i>
+                            <div>
+                                <h4>Secure Payments</h4>
+                                <p>All payments are encrypted and secure</p>
+                            </div>
+                        </div>
+                        <div class="security-feature">
+                            <i class="fas fa-lock"></i>
+                            <div>
+                                <h4>PCI Compliant</h4>
+                                <p>We follow industry security standards</p>
+                            </div>
+                        </div>
+                        <div class="security-feature">
+                            <i class="fas fa-credit-card"></i>
+                            <div>
+                                <h4>Multiple Options</h4>
+                                <p>Choose from various payment methods</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function showAddForm(type) {
+            alert(`Add ${type} functionality will be implemented in the next version.`);
+        }
+    </script>
+</body>
+</html>

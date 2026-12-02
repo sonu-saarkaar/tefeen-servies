@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tefeen Service - Add Food Item</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <nav class="admin-sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-utensils"></i>
+                <h2>Tefeen Admin</h2>
+            </div>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li class="active">
+                <a href="{{ url_for('admin_food_items') }}">
+                    <i class="fas fa-hamburger"></i>
+                    Food Items
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_thali_components') }}">
+                    <i class="fas fa-drumstick-bite"></i>
+                    Thali Components
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_orders') }}">
+                    <i class="fas fa-shopping-bag"></i>
+                    Orders
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users"></i>
+                    Users
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin_offers') }}">
+                    <i class="fas fa-percentage"></i>
+                    Offers
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="admin-main">
+        <header class="admin-header">
+            <h1>Add Food Item</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin_food_items') }}" class="back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Food Items
+                </a>
+            </div>
+        </header>
+        
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <div class="form-container">
+                <form method="POST" class="admin-form" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Food Name *</label>
+                            <input type="text" id="name" name="name" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="price">Price (₹) *</label>
+                            <input type="number" id="price" name="price" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description *</label>
+                        <textarea id="description" name="description" rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="size">Size *</label>
+                            <input type="text" id="size" name="size" placeholder="e.g., 300 grams" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="food_image">Food Image</label>
+                        <div class="image-upload-container">
+                            <input type="file" id="food_image" name="food_image" accept="image/*" onchange="handleImageUpload(this)">
+                            <button type="button" class="upload-btn" onclick="document.getElementById('food_image').click()">
+                                <i class="fas fa-upload"></i> Choose Image
+                            </button>
+                            <span class="upload-hint">or</span>
+                            <input type="url" id="image_url" name="image_url" placeholder="Enter image URL" onblur="previewImageFromUrl(this.value)">
+                        </div>
+                        <div id="imagePreview" class="image-preview-container"></div>
+                        <small class="form-hint">Upload an image file (JPG, PNG, GIF) or enter an image URL</small>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="meal_type">Meal Type *</label>
+                            <select id="meal_type" name="meal_type" required>
+                                <option value="">Select Meal Type</option>
+                                <option value="lunch">Lunch</option>
+                                <option value="dinner">Dinner</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="cuisine_type">Cuisine Type *</label>
+                            <select id="cuisine_type" name="cuisine_type" required>
+                                <option value="">Select Cuisine</option>
+                                <option value="punjabi">Punjabi</option>
+                                <option value="south-indian">South Indian</option>
+                                <option value="gujarati">Gujarati</option>
+                                <option value="bihari">Bihari</option>
+                                <option value="marathi">Marathi</option>
+                                <option value="bengali">Bengali</option>
+                                <option value="rajasthani">Rajasthani</option>
+                                <option value="kashmiri">Kashmiri</option>
+                                <option value="north-indian">North Indian</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_veg" name="is_veg">
+                                <span class="checkmark"></span>
+                                Vegetarian
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="is_available" name="is_available" checked>
+                                <span class="checkmark"></span>
+                                Available
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show_make_thali" name="show_make_thali" checked>
+                                <span class="checkmark"></span>
+                                Show "Make My Thali" Button
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn">
+                            <i class="fas fa-plus"></i>
+                            Add Food Item
+                        </button>
+                        <a href="{{ url_for('admin_food_items') }}" class="cancel-btn">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+    
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
