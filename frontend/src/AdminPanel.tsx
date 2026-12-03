@@ -3,7 +3,101 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const TOKEN_KEY = 'makemythali_admin_token';
 
-type AdminTab = 'dashboard' | 'orders' | 'menu' | 'thali' | 'offers' | 'users' | 'home';
+type AdminTab =
+  | 'dashboard'
+  | 'designer'
+  | 'home'
+  | 'menu'
+  | 'thali'
+  | 'orders'
+  | 'users'
+  | 'offers';
+
+type DesignerSubTab = 'theme' | 'visibility' | 'buttons' | 'offers';
+
+const THEME_PRESETS: Record<
+  string,
+  {
+    label: string;
+    colors: Record<string, string>;
+  }
+> = {
+  orange: {
+    label: '🍊 Classic Orange',
+    colors: {
+      popsheet_bg: '#FF924C',
+      popsheet_text: '#FFFFFF',
+      primary: '#FF6B35',
+      secondary: '#F7931E',
+      banner_bg: '#FF7A3D',
+      gradient_start: '#FF9A56',
+      gradient_mid: '#FFAD56',
+      gradient_end: '#FFC947',
+      card_bg: '#FFFFFF',
+      nav_bg: '#FFFFFF',
+    },
+  },
+  dark: {
+    label: '🌙 Midnight Dark',
+    colors: {
+      popsheet_bg: '#1A1A2E',
+      popsheet_text: '#FFFFFF',
+      primary: '#6366F1',
+      secondary: '#8B5CF6',
+      banner_bg: '#26345A',
+      gradient_start: '#1A1A2E',
+      gradient_mid: '#16213E',
+      gradient_end: '#0F3460',
+      card_bg: '#1E2746',
+      nav_bg: '#12182E',
+    },
+  },
+  saffron: {
+    label: '🥘 Royal Saffron',
+    colors: {
+      popsheet_bg: '#D97706',
+      popsheet_text: '#FFFFFF',
+      primary: '#EA580C',
+      secondary: '#F59E0B',
+      banner_bg: '#C2410C',
+      gradient_start: '#FDE68A',
+      gradient_mid: '#FCD34D',
+      gradient_end: '#F59E0B',
+      card_bg: '#FFFBEB',
+      nav_bg: '#FFFFFF',
+    },
+  },
+  emerald: {
+    label: '🌿 Emerald Fresh',
+    colors: {
+      popsheet_bg: '#047857',
+      popsheet_text: '#FFFFFF',
+      primary: '#059669',
+      secondary: '#10B981',
+      banner_bg: '#065F46',
+      gradient_start: '#A7F3D0',
+      gradient_mid: '#6EE7B7',
+      gradient_end: '#34D399',
+      card_bg: '#ECFDF5',
+      nav_bg: '#FFFFFF',
+    },
+  },
+  berry: {
+    label: '🍇 Berry Violet',
+    colors: {
+      popsheet_bg: '#5B21B6',
+      popsheet_text: '#FFFFFF',
+      primary: '#7C3AED',
+      secondary: '#EC4899',
+      banner_bg: '#4C1D95',
+      gradient_start: '#DDD6FE',
+      gradient_mid: '#C4B5FD',
+      gradient_end: '#A78BFA',
+      card_bg: '#F5F3FF',
+      nav_bg: '#FFFFFF',
+    },
+  },
+};
 
 interface AdminSnapshot {
   stats: {
@@ -59,7 +153,11 @@ export default function AdminPanel() {
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [tab, setTab] = useState<AdminTab>('dashboard');
+  const [tab, setTab] = useState<AdminTab>('designer');
+  const [designerTab, setDesignerTab] = useState<DesignerSubTab>('theme');
+  const [editingMealTheme, setEditingMealTheme] = useState<'lunch' | 'dinner'>('lunch');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
   const [notice, setNotice] = useState('');
   const [orderFilter, setOrderFilter] = useState<string>('all');
@@ -94,7 +192,7 @@ export default function AdminPanel() {
   const [offerValue, setOfferValue] = useState('20');
   const [offerMinOrder, setOfferMinOrder] = useState('150');
 
-  // Home control state
+  // Home config draft
   const [homeDraft, setHomeDraft] = useState<any>(null);
 
   const flash = (msg: string) => {
@@ -177,7 +275,7 @@ export default function AdminPanel() {
         body: JSON.stringify({ target, id }),
       });
       if (res.snapshot) setSnapshot(res.snapshot);
-      flash('Status updated!');
+      flash('Updated!');
     } catch (err: any) {
       flash(err?.message || 'Toggle failed');
     }
@@ -362,8 +460,8 @@ export default function AdminPanel() {
     }
   };
 
-  const saveHomeConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveHomeConfig = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!homeDraft) return;
     try {
       const res = await adminFetch('/admin/api/home-config', token, {
@@ -372,10 +470,39 @@ export default function AdminPanel() {
       });
       if (res.home_config) setHomeDraft(res.home_config);
       await loadSnapshot(token, true);
-      flash('Home Control & UI Config saved!');
+      flash('Saved & Published Live!');
     } catch (err: any) {
       flash(err?.message || 'Save failed');
     }
+  };
+
+  const applyPreset = (presetKey: string) => {
+    const preset = THEME_PRESETS[presetKey];
+    if (!preset || !homeDraft) return;
+    setHomeDraft({
+      ...homeDraft,
+      theme_colors: {
+        ...(homeDraft.theme_colors || {}),
+        [editingMealTheme]: {
+          ...(homeDraft.theme_colors?.[editingMealTheme] || {}),
+          ...preset.colors,
+        },
+      },
+    });
+  };
+
+  const updateThemeColor = (field: string, value: string) => {
+    if (!homeDraft) return;
+    setHomeDraft({
+      ...homeDraft,
+      theme_colors: {
+        ...(homeDraft.theme_colors || {}),
+        [editingMealTheme]: {
+          ...(homeDraft.theme_colors?.[editingMealTheme] || {}),
+          [field]: value,
+        },
+      },
+    });
   };
 
   const syncToS3 = async () => {
@@ -394,130 +521,586 @@ export default function AdminPanel() {
     return list.filter(o => o.status === orderFilter);
   }, [snapshot, orderFilter]);
 
-  const shellStyle: React.CSSProperties = {
-    minHeight: '100vh',
-    background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%)',
-    color: '#f8fafc',
-    padding: '24px 16px',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-  };
+  const activeTheme = useMemo(() => {
+    const fallback = THEME_PRESETS[editingMealTheme === 'dinner' ? 'dark' : 'orange'].colors;
+    return {
+      ...fallback,
+      ...(homeDraft?.theme_colors?.[editingMealTheme] || {}),
+    };
+  }, [homeDraft, editingMealTheme]);
+
   const cardStyle: React.CSSProperties = {
-    background: 'rgba(15, 23, 42, 0.72)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: 18,
+    background: '#ffffff',
+    border: '1px solid #e2e8f0',
+    borderRadius: 16,
     padding: 20,
-    backdropFilter: 'blur(12px)',
+    boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
   };
+
   const inputStyle: React.CSSProperties = {
     width: '100%',
     padding: '10px 12px',
     borderRadius: 10,
-    border: '1px solid rgba(255,255,255,0.18)',
-    background: 'rgba(255,255,255,0.06)',
-    color: '#fff',
+    border: '1px solid #cbd5e1',
+    background: '#ffffff',
+    color: '#0f172a',
     fontSize: 14,
     boxSizing: 'border-box',
   };
+
   const btnPrimary: React.CSSProperties = {
-    background: 'linear-gradient(135deg, #ff6b35, #f97316)',
-    color: '#fff',
+    background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
+    color: '#ffffff',
     border: 'none',
     borderRadius: 10,
     padding: '10px 16px',
     fontWeight: 700,
     cursor: 'pointer',
+    fontSize: 13,
   };
 
   if (!token) {
     return (
-      <div style={{ ...shellStyle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 16,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+        }}>
         <form onSubmit={handleLogin} style={{ ...cardStyle, width: '100%', maxWidth: 400 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h1 style={{ margin: 0, fontSize: 22 }}>MakeMyThali Admin</h1>
-            <a href="/" style={{ color: '#fb923c', fontSize: 13, textDecoration: 'none', fontWeight: 700 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <h1 style={{ margin: 0, fontSize: 22, color: '#0f172a' }}>🍽️ Tefeen Admin</h1>
+            <a href="/" style={{ color: '#4f46e5', fontSize: 13, textDecoration: 'none', fontWeight: 700 }}>
               ← Store
             </a>
           </div>
-          <p style={{ margin: '0 0 18px', fontSize: 13, color: '#cbd5e1' }}>
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b' }}>
             Admin panel access karne ke liye login karein.
           </p>
           {authError && (
-            <div style={{ background: 'rgba(239,68,68,0.2)', border: '1px solid #ef4444', padding: 10, borderRadius: 10, marginBottom: 12, fontSize: 13 }}>
+            <div style={{ background: '#fee2e2', border: '1px solid #ef4444', color: '#991b1b', padding: 10, borderRadius: 10, marginBottom: 12, fontSize: 13 }}>
               {authError}
             </div>
           )}
-          <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Username</label>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+            Username
+          </label>
           <input style={{ ...inputStyle, marginBottom: 12 }} value={username} onChange={e => setUsername(e.target.value)} required />
-          <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Password</label>
+          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+            Password
+          </label>
           <input type="password" style={{ ...inputStyle, marginBottom: 18 }} value={password} onChange={e => setPassword(e.target.value)} required />
           <button type="submit" style={{ ...btnPrimary, width: '100%' }} disabled={loading}>
-            {loading ? 'Logging in...' : 'Login to Admin Panel'}
+            {loading ? 'Logging in...' : 'Login to Tefeen Admin'}
           </button>
         </form>
       </div>
     );
   }
 
+  const sidebarNavItems: [AdminTab, string, string][] = [
+    ['dashboard', '📊', 'Dashboard'],
+    ['designer', '🎨', 'Home UI Designer'],
+    ['home', '🎛️', 'Home Control'],
+    ['menu', '🍔', 'Food Items'],
+    ['thali', '📌', 'Thali Components'],
+    ['orders', '🛍️', 'Orders'],
+    ['users', '👥', 'Users'],
+    ['offers', '%', 'Offers'],
+  ];
+
+  const colorFields: [string, string][] = [
+    ['Primary Accent', 'primary'],
+    ['Secondary Accent', 'secondary'],
+    ['Hero Card Bg', 'banner_bg'],
+    ['Gradient Top', 'gradient_start'],
+    ['Gradient Mid', 'gradient_mid'],
+    ['Gradient Bottom', 'gradient_end'],
+    ['Card Surface', 'card_bg'],
+    ['Bottom Nav Bg', 'nav_bg'],
+  ];
+
+  const previewBanner = homeDraft?.banners?.[editingMealTheme] || {
+    pill: editingMealTheme === 'dinner' ? 'DINNER SPECIAL' : 'LUNCH SPECIAL',
+    title: 'Tefeen Service',
+    subtitle: 'Fresh Home-Style Indian Meals',
+    hours: editingMealTheme === 'dinner' ? 'Delivery Time: 8:00 PM - 10:00 PM' : 'Delivery Time: 12:00 PM - 2:00 PM',
+    cta_text: 'Order Now',
+  };
+
   return (
-    <div style={shellStyle}>
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <header style={{ ...cardStyle, display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 22 }}>MakeMyThali Admin Control Center</h1>
-            <div style={{ fontSize: 13, color: '#94a3b8' }}>
-              Live Meal: <strong>{snapshot?.resolved_meal_type || 'auto'}</strong> · S3: {snapshot?.s3_configured ? 'Connected' : 'Local'} · {API_BASE || 'Same-origin'}
-            </div>
+    <div style={{ minHeight: '100vh', display: 'flex', background: '#f1f5f9', color: '#0f172a', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      {/* Mobile Slider Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', zIndex: 40 }}
+        />
+      )}
+
+      {/* Left Fixed / Slider Sidebar */}
+      <aside
+        style={{
+          width: 245,
+          flexShrink: 0,
+          background: 'linear-gradient(180deg, #27374d 0%, #1e293b 100%)',
+          color: '#f8fafc',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '20px 0',
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
+          zIndex: 50,
+          transform: sidebarOpen ? 'translateX(0)' : undefined,
+        }}>
+        <div>
+          <div style={{ padding: '0 20px 18px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 22 }}>🍽️</span>
+            <strong style={{ fontSize: 19 }}>Tefeen Admin</strong>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+
+          <nav style={{ marginTop: 12, display: 'grid', gap: 2 }}>
+            {sidebarNavItems.map(([key, icon, label]) => {
+              const active = tab === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setTab(key);
+                    setSidebarOpen(false);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '12px 20px',
+                    border: 'none',
+                    borderLeft: active ? '4px solid #38bdf8' : '4px solid transparent',
+                    background: active ? 'rgba(255,255,255,0.1)' : 'transparent',
+                    color: active ? '#ffffff' : '#cbd5e1',
+                    fontWeight: active ? 700 : 500,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                  }}>
+                  <span style={{ width: 20, textAlign: 'center' }}>{icon}</span>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'grid', gap: 8 }}>
+          <a
+            href="/"
+            style={{
+              display: 'block',
+              textAlign: 'center',
+              padding: '9px 12px',
+              borderRadius: 10,
+              background: 'rgba(255,255,255,0.1)',
+              color: '#fff',
+              textDecoration: 'none',
+              fontSize: 13,
+              fontWeight: 600,
+            }}>
+            🏠 View Store
+          </a>
+          <button
+            onClick={handleLogout}
+            style={{
+              padding: '9px 12px',
+              borderRadius: 10,
+              border: 'none',
+              background: '#ef4444',
+              color: '#fff',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}>
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main style={{ flex: 1, minWidth: 0, padding: '22px 24px', overflowX: 'hidden' }}>
+        {/* Mobile top bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              onClick={() => setSidebarOpen(s => !s)}
+              style={{
+                padding: '8px 12px',
+                borderRadius: 10,
+                border: '1px solid #cbd5e1',
+                background: '#fff',
+                cursor: 'pointer',
+                fontWeight: 700,
+              }}>
+              ☰ Menu
+            </button>
+            <span style={{ fontSize: 12, color: '#64748b' }}>
+              Meal: <strong>{snapshot?.resolved_meal_type || 'auto'}</strong> · S3: {snapshot?.s3_configured ? 'Connected' : 'Local'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
             {snapshot?.s3_configured && (
               <button onClick={syncToS3} style={{ ...btnPrimary, background: '#0284c7' }}>
                 ☁️ Sync S3
               </button>
             )}
-            <button onClick={() => loadSnapshot(token)} style={{ ...btnPrimary, background: 'rgba(255,255,255,0.1)' }}>
+            <button onClick={() => loadSnapshot(token)} style={{ ...btnPrimary, background: '#fff', color: '#0f172a', border: '1px solid #cbd5e1' }}>
               🔄 Refresh
             </button>
-            <a href="/" style={{ ...btnPrimary, background: 'rgba(255,255,255,0.1)', textDecoration: 'none' }}>
-              🏠 Store
-            </a>
-            <button onClick={handleLogout} style={{ ...btnPrimary, background: '#dc2626' }}>
-              Logout
-            </button>
           </div>
-        </header>
+        </div>
 
         {notice && (
-          <div style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid #22c55e', padding: '10px 14px', borderRadius: 12, marginBottom: 16 }}>
+          <div style={{ background: '#dcfce7', border: '1px solid #22c55e', color: '#166534', padding: '10px 14px', borderRadius: 12, marginBottom: 16, fontWeight: 600 }}>
             {notice}
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}>
-          {(
-            [
-              ['dashboard', '📊 Dashboard'],
-              ['orders', '📦 Orders'],
-              ['menu', '🍽️ Food Items'],
-              ['thali', '🥘 Thali Components'],
-              ['offers', '🏷️ Offers'],
-              ['users', '👥 Users'],
-              ['home', '🎛️ Home Control & UI'],
-            ] as [AdminTab, string][]
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              style={{
-                ...btnPrimary,
-                background: tab === key ? 'linear-gradient(135deg, #ff6b35, #f97316)' : 'rgba(255,255,255,0.08)',
-              }}>
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* 1. HOME UI DESIGNER */}
+        {tab === 'designer' && homeDraft && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800 }}>Home Screen UI Designer</h1>
+                <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
+                  Real-time phone preview · Top Popsheet &amp; Theme colors · Show/Hide every section, filter &amp; 3 mode buttons
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <span style={{ background: '#dcfce7', color: '#15803d', padding: '7px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
+                  ● LIVE PREVIEW
+                </span>
+                <button onClick={() => saveHomeConfig()} style={btnPrimary}>
+                  💾 Save &amp; Publish Live
+                </button>
+              </div>
+            </div>
 
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 330px', gap: 22, alignItems: 'start' }}>
+              {/* Left Designer Controls */}
+              <div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+                  {(
+                    [
+                      ['theme', '🎨 Popsheet & Theme'],
+                      ['visibility', '👁️ Show & Hide'],
+                      ['buttons', '🔘 3 Buttons & Hero'],
+                      ['offers', '🎁 Offers & Menu'],
+                    ] as [DesignerSubTab, string][]
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      onClick={() => setDesignerTab(k)}
+                      style={{
+                        padding: '9px 16px',
+                        borderRadius: 12,
+                        border: '1px solid #e2e8f0',
+                        background: designerTab === k ? 'linear-gradient(135deg, #6366f1, #7c3aed)' : '#fff',
+                        color: designerTab === k ? '#fff' : '#334155',
+                        fontWeight: 700,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                      }}>
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+
+                {designerTab === 'theme' && (
+                  <div style={cardStyle}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+                      <h2 style={{ margin: 0, fontSize: 18 }}>🎨 Theme &amp; Meal Mode</h2>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontSize: 13, color: '#64748b' }}>Editing:</span>
+                        <select
+                          style={{ ...inputStyle, width: 'auto', padding: '7px 12px' }}
+                          value={editingMealTheme}
+                          onChange={e => setEditingMealTheme(e.target.value as 'lunch' | 'dinner')}>
+                          <option value="lunch">☀️ Lunch Theme</option>
+                          <option value="dinner">🌙 Dinner Theme</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
+                      Active App Meal Override
+                    </label>
+                    <select
+                      style={{ ...inputStyle, marginBottom: 16 }}
+                      value={homeDraft.meal_mode_override || 'auto'}
+                      onChange={e => setHomeDraft({ ...homeDraft, meal_mode_override: e.target.value })}>
+                      <option value="auto">Auto (Time-Based)</option>
+                      <option value="lunch">Force Lunch</option>
+                      <option value="dinner">Force Dinner</option>
+                    </select>
+
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+                      {Object.entries(THEME_PRESETS).map(([pKey, preset]) => (
+                        <button
+                          key={pKey}
+                          type="button"
+                          onClick={() => applyPreset(pKey)}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: 999,
+                            border: '1px solid #cbd5e1',
+                            background: '#fff',
+                            fontWeight: 600,
+                            fontSize: 12,
+                            cursor: 'pointer',
+                          }}>
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <h4 style={{ margin: '0 0 10px', fontSize: 13, color: '#475569' }}>Top Popsheet / Header Colors</h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 18 }}>
+                      {[
+                        ['Top Popsheet Bg', 'popsheet_bg'],
+                        ['Popsheet Text/Icon', 'popsheet_text'],
+                      ].map(([label, field]) => (
+                        <div key={field} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
+                          <input
+                            type="color"
+                            value={activeTheme[field] || '#ffffff'}
+                            onChange={e => updateThemeColor(field, e.target.value)}
+                            style={{ width: 42, height: 28, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <h4 style={{ margin: '0 0 10px', fontSize: 13, color: '#475569' }}>Home Screen Theme Colors</h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+                      {colorFields.map(([label, field]) => (
+                        <div key={field} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
+                          <input
+                            type="color"
+                            value={activeTheme[field] || '#ffffff'}
+                            onChange={e => updateThemeColor(field, e.target.value)}
+                            style={{ width: 42, height: 28, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {designerTab === 'visibility' && homeDraft.sections && (
+                  <div style={cardStyle}>
+                    <h2 style={{ marginTop: 0, fontSize: 18 }}>👁️ Show &amp; Hide Sections</h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+                      {Object.keys(homeDraft.sections).map(secKey => (
+                        <label key={secKey} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 10, border: '1px solid #e2e8f0' }}>
+                          <span style={{ fontSize: 14, fontWeight: 600 }}>{secKey}</span>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(homeDraft.sections[secKey])}
+                            onChange={e =>
+                              setHomeDraft({
+                                ...homeDraft,
+                                sections: { ...homeDraft.sections, [secKey]: e.target.checked },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {designerTab === 'buttons' && (
+                  <div style={{ display: 'grid', gap: 16 }}>
+                    <div style={cardStyle}>
+                      <h2 style={{ marginTop: 0, fontSize: 18 }}>🔘 3 Mode Buttons</h2>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                        {(['thali', 'meal', 'antykitch'] as const).map(mKey => (
+                          <div key={mKey} style={{ padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 8 }}>
+                              <input
+                                type="checkbox"
+                                checked={homeDraft.enabled_modes?.[mKey] !== false}
+                                onChange={e =>
+                                  setHomeDraft({
+                                    ...homeDraft,
+                                    enabled_modes: { ...(homeDraft.enabled_modes || {}), [mKey]: e.target.checked },
+                                  })
+                                }
+                              />
+                              {mKey.toUpperCase()}
+                            </label>
+                            <input
+                              style={inputStyle}
+                              value={homeDraft.mode_labels?.[mKey] || mKey}
+                              onChange={e =>
+                                setHomeDraft({
+                                  ...homeDraft,
+                                  mode_labels: { ...(homeDraft.mode_labels || {}), [mKey]: e.target.value },
+                                })
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={cardStyle}>
+                      <h2 style={{ marginTop: 0, fontSize: 18 }}>Hero Banner ({editingMealTheme.toUpperCase()})</h2>
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        {(['pill', 'title', 'subtitle', 'hours', 'cta_text'] as const).map(field => (
+                          <input
+                            key={field}
+                            style={inputStyle}
+                            placeholder={field}
+                            value={homeDraft.banners?.[editingMealTheme]?.[field] || ''}
+                            onChange={e =>
+                              setHomeDraft({
+                                ...homeDraft,
+                                banners: {
+                                  ...(homeDraft.banners || {}),
+                                  [editingMealTheme]: {
+                                    ...(homeDraft.banners?.[editingMealTheme] || {}),
+                                    [field]: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {designerTab === 'offers' && (
+                  <div style={cardStyle}>
+                    <h2 style={{ marginTop: 0, fontSize: 18 }}>🎁 Offers &amp; Quick Toggles</h2>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Offers Section Title</label>
+                    <input
+                      style={{ ...inputStyle, marginBottom: 14 }}
+                      value={homeDraft.offers_section_title || ''}
+                      onChange={e => setHomeDraft({ ...homeDraft, offers_section_title: e.target.value })}
+                    />
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(homeDraft.instant_delivery_enabled)}
+                        onChange={e => setHomeDraft({ ...homeDraft, instant_delivery_enabled: e.target.checked })}
+                      />
+                      Instant Delivery Enabled
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Live Phone Preview */}
+              <div
+                style={{
+                  width: 320,
+                  borderRadius: 34,
+                  border: '8px solid #0f172a',
+                  overflow: 'hidden',
+                  background: `linear-gradient(180deg, ${activeTheme.gradient_start}, ${activeTheme.gradient_mid}, ${activeTheme.gradient_end})`,
+                  boxShadow: '0 24px 50px rgba(15, 23, 42, 0.25)',
+                }}>
+                <div style={{ background: activeTheme.popsheet_bg, color: activeTheme.popsheet_text, padding: '12px 14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, opacity: 0.9, marginBottom: 6 }}>
+                    <span>9:41</span>
+                    <span>100%</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: 14 }}>● Tefeen Service</div>
+                      <div style={{ fontSize: 11, opacity: 0.9 }}>📍 Patna, Bihar · Live</div>
+                    </div>
+                    <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: 999, fontSize: 11 }}>
+                      🔔 2
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ padding: 12, display: 'grid', gap: 10 }}>
+                  {homeDraft.sections?.hero_banner !== false && (
+                    <div style={{ background: activeTheme.banner_bg, color: '#fff', borderRadius: 14, padding: 14, textAlign: 'center' }}>
+                      <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.9 }}>{previewBanner.pill}</div>
+                      <div style={{ fontSize: 17, fontWeight: 800, margin: '4px 0' }}>{previewBanner.title}</div>
+                      <div style={{ fontSize: 11, opacity: 0.9 }}>{previewBanner.subtitle}</div>
+                      <div style={{ fontSize: 10, opacity: 0.85, margin: '4px 0 8px' }}>{previewBanner.hours}</div>
+                      <span style={{ display: 'inline-block', background: '#fff', color: activeTheme.primary, padding: '5px 14px', borderRadius: 999, fontSize: 11, fontWeight: 800 }}>
+                        {previewBanner.cta_text}
+                      </span>
+                    </div>
+                  )}
+
+                  {homeDraft.sections?.search_bar !== false && (
+                    <div style={{ background: '#fff', borderRadius: 10, padding: '7px 10px', display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b' }}>
+                      <span>🔍 Search for food items...</span>
+                      <span style={{ background: activeTheme.primary, color: '#fff', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
+                        Search
+                      </span>
+                    </div>
+                  )}
+
+                  {homeDraft.sections?.mode_buttons !== false && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                      {(['thali', 'meal', 'antykitch'] as const).map((m, idx) => (
+                        <div
+                          key={m}
+                          style={{
+                            textAlign: 'center',
+                            padding: '6px 4px',
+                            borderRadius: 10,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            background: idx === 1 ? activeTheme.primary : '#fff',
+                            color: idx === 1 ? '#fff' : '#0f172a',
+                          }}>
+                          {homeDraft.mode_labels?.[m] || m}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    {(snapshot?.food_items || []).slice(0, 4).map(f => (
+                      <div key={f._id} style={{ background: activeTheme.card_bg, color: editingMealTheme === 'dinner' ? '#f8fafc' : '#0f172a', borderRadius: 10, padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 700 }}>{f.name}</div>
+                          <div style={{ fontSize: 10, opacity: 0.7 }}>{f.cuisine_type} · ₹{f.price}</div>
+                        </div>
+                        <span style={{ background: activeTheme.primary, color: '#fff', padding: '3px 9px', borderRadius: 999, fontSize: 10, fontWeight: 700 }}>
+                          + Add
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 2. DASHBOARD */}
         {tab === 'dashboard' && snapshot && (
           <div style={{ display: 'grid', gap: 16 }}>
+            <h1 style={{ margin: 0, fontSize: 24 }}>Dashboard Overview</h1>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
               {[
                 ['Total Orders', snapshot.stats.total_orders],
@@ -530,46 +1113,43 @@ export default function AdminPanel() {
                 ['Menu Available', `${snapshot.stats.available_items_count}/${snapshot.stats.total_food_items}`],
               ].map(([label, val]) => (
                 <div key={String(label)} style={cardStyle}>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>{label}</div>
+                  <div style={{ fontSize: 12, color: '#64748b' }}>{label}</div>
                   <div style={{ fontSize: 24, fontWeight: 800, marginTop: 4 }}>{val}</div>
                 </div>
               ))}
             </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
-              <div style={cardStyle}>
-                <h3 style={{ marginTop: 0 }}>🔥 Popular Foods</h3>
-                {(snapshot.popular_foods || []).length === 0 ? (
-                  <p style={{ color: '#94a3b8' }}>No order data yet.</p>
-                ) : (
-                  (snapshot.popular_foods || []).map(pf => (
-                    <div key={pf.name} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                      <span>{pf.name}</span>
-                      <strong>{pf.quantity} sold</strong>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div style={cardStyle}>
-                <h3 style={{ marginTop: 0 }}>⚡ Quick Menu Toggles</h3>
-                <div style={{ display: 'grid', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
-                  {(snapshot.food_items || []).slice(0, 8).map(item => (
-                    <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: 13 }}>{item.name}</span>
-                      <button
-                        onClick={() => quickToggle('food_item', item._id)}
-                        style={{ ...btnPrimary, padding: '4px 10px', fontSize: 12, background: item.is_available !== false ? '#16a34a' : '#64748b' }}>
-                        {item.is_available !== false ? 'On' : 'Off'}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
+        {/* 3. HOME CONTROL */}
+        {tab === 'home' && homeDraft && (
+          <form onSubmit={saveHomeConfig} style={{ ...cardStyle, maxWidth: 620, display: 'grid', gap: 14 }}>
+            <h1 style={{ margin: 0, fontSize: 22 }}>Home Control</h1>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Meal Mode Override</label>
+              <select style={inputStyle} value={homeDraft.meal_mode_override || 'auto'} onChange={e => setHomeDraft({ ...homeDraft, meal_mode_override: e.target.value })}>
+                <option value="auto">Auto (Time-based)</option>
+                <option value="lunch">Force Lunch</option>
+                <option value="dinner">Force Dinner</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Default Home Mode</label>
+              <select style={inputStyle} value={homeDraft.default_home_mode || 'meal'} onChange={e => setHomeDraft({ ...homeDraft, default_home_mode: e.target.value })}>
+                <option value="meal">Meal (Lunch/Dinner)</option>
+                <option value="thali">Make My Thali</option>
+                <option value="antykitch">Antykitch</option>
+              </select>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <input type="checkbox" checked={Boolean(homeDraft.instant_delivery_enabled)} onChange={e => setHomeDraft({ ...homeDraft, instant_delivery_enabled: e.target.checked })} />
+              Instant Delivery Enabled
+            </label>
+            <button type="submit" style={btnPrimary}>💾 Save Home Control</button>
+          </form>
+        )}
+
+        {/* 4. ORDERS */}
         {tab === 'orders' && (
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
@@ -582,11 +1162,12 @@ export default function AdminPanel() {
                     style={{
                       padding: '6px 12px',
                       borderRadius: 8,
-                      border: '1px solid rgba(255,255,255,0.16)',
-                      background: orderFilter === st ? '#ff6b35' : 'rgba(255,255,255,0.06)',
-                      color: '#fff',
+                      border: '1px solid #cbd5e1',
+                      background: orderFilter === st ? '#4f46e5' : '#fff',
+                      color: orderFilter === st ? '#fff' : '#0f172a',
                       cursor: 'pointer',
                       fontSize: 12,
+                      fontWeight: 600,
                     }}>
                     {st}
                   </button>
@@ -595,21 +1176,16 @@ export default function AdminPanel() {
             </div>
             <div style={{ display: 'grid', gap: 12 }}>
               {filteredOrders.map(order => (
-                <div key={order._id} style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div key={order._id} style={{ padding: 14, borderRadius: 12, border: '1px solid #e2e8f0', background: '#f8fafc' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                    <strong>
-                      #{order._id} · {order.user_name || 'Customer'} · ₹{order.total_amount}
-                      {order.is_thali ? ' · 🥘 Custom Thali' : ''}
-                    </strong>
-                    <span style={{ textTransform: 'uppercase', fontSize: 12, fontWeight: 700, color: '#fb923c' }}>
-                      {order.status}
-                    </span>
+                    <strong>#{order._id} · {order.user_name || 'Customer'} · ₹{order.total_amount}</strong>
+                    <span style={{ textTransform: 'uppercase', fontSize: 12, fontWeight: 700, color: '#ea580c' }}>{order.status}</span>
                   </div>
-                  <div style={{ fontSize: 13, color: '#cbd5e1', margin: '6px 0' }}>
+                  <div style={{ fontSize: 13, color: '#334155', margin: '6px 0' }}>
                     {(order.order_items || []).map((i: any) => `${i.name} × ${i.quantity}`).join(', ')}
                   </div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 10 }}>
-                    📍 {order.delivery_address || 'No address'} · {order.meal_type} · {order.delivery_type || 'regular'}
+                  <div style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>
+                    📍 {order.delivery_address || 'No address'} · {order.meal_type}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {(['preparing', 'on-the-way', 'delivered', 'cancelled'] as const).map(st => (
@@ -619,9 +1195,9 @@ export default function AdminPanel() {
                         style={{
                           padding: '6px 12px',
                           borderRadius: 8,
-                          border: '1px solid rgba(255,255,255,0.15)',
-                          background: order.status === st ? '#ff6b35' : 'rgba(255,255,255,0.06)',
-                          color: '#fff',
+                          border: '1px solid #cbd5e1',
+                          background: order.status === st ? '#4f46e5' : '#fff',
+                          color: order.status === st ? '#fff' : '#0f172a',
                           cursor: 'pointer',
                           fontSize: 12,
                           fontWeight: 600,
@@ -636,6 +1212,7 @@ export default function AdminPanel() {
           </div>
         )}
 
+        {/* 5. FOOD ITEMS */}
         {tab === 'menu' && (
           <div style={{ display: 'grid', gap: 16 }}>
             <form onSubmit={saveFoodItem} style={cardStyle}>
@@ -655,7 +1232,7 @@ export default function AdminPanel() {
                   <option value="lunch">Lunch</option>
                   <option value="dinner">Dinner</option>
                 </select>
-                <input style={inputStyle} placeholder="Cuisine (punjabi, thali, etc.)" value={itemCuisine} onChange={e => setItemCuisine(e.target.value)} />
+                <input style={inputStyle} placeholder="Cuisine" value={itemCuisine} onChange={e => setItemCuisine(e.target.value)} />
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
                   <input type="checkbox" checked={itemVeg} onChange={e => setItemVeg(e.target.checked)} />
                   Pure Veg
@@ -666,15 +1243,8 @@ export default function AdminPanel() {
                 </label>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10, marginTop: 10, alignItems: 'center' }}>
-                <input style={inputStyle} placeholder="Image URL (or upload file ->)" value={itemImageUrl} onChange={e => setItemImageUrl(e.target.value)} />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={e => {
-                    const f = e.target.files?.[0];
-                    if (f) uploadFoodImage(f);
-                  }}
-                />
+                <input style={inputStyle} placeholder="Image URL" value={itemImageUrl} onChange={e => setItemImageUrl(e.target.value)} />
+                <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadFoodImage(e.target.files[0])} />
               </div>
               <input style={{ ...inputStyle, marginTop: 10 }} placeholder="Description" value={itemDesc} onChange={e => setItemDesc(e.target.value)} />
               <button type="submit" style={{ ...btnPrimary, marginTop: 12 }}>
@@ -686,25 +1256,16 @@ export default function AdminPanel() {
               <h2 style={{ marginTop: 0 }}>Menu Items ({snapshot?.food_items?.length || 0})</h2>
               <div style={{ display: 'grid', gap: 10 }}>
                 {(snapshot?.food_items || []).map(item => (
-                  <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.04)' }}>
+                  <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
                     <div>
-                      <strong>{item.name}</strong> · ₹{item.price} ·{' '}
-                      <span style={{ fontSize: 12, color: '#94a3b8' }}>
-                        {item.meal_type} · {item.cuisine_type} · {item.is_veg ? 'Veg' : 'Non-Veg'}
-                      </span>
+                      <strong>{item.name}</strong> · ₹{item.price} · <span style={{ fontSize: 12, color: '#64748b' }}>{item.meal_type} · {item.cuisine_type}</span>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => startEditFood(item)} style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: '#0284c7' }}>
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => quickToggle('food_item', item._id)}
-                        style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: item.is_available !== false ? '#16a34a' : '#64748b' }}>
+                      <button onClick={() => startEditFood(item)} style={{ ...btnPrimary, padding: '6px 12px', background: '#0284c7' }}>Edit</button>
+                      <button onClick={() => quickToggle('food_item', item._id)} style={{ ...btnPrimary, padding: '6px 12px', background: item.is_available !== false ? '#16a34a' : '#64748b' }}>
                         {item.is_available !== false ? 'Available' : 'Unavailable'}
                       </button>
-                      <button onClick={() => deleteFoodItem(item._id)} style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: '#dc2626' }}>
-                        Delete
-                      </button>
+                      <button onClick={() => deleteFoodItem(item._id)} style={{ ...btnPrimary, padding: '6px 12px', background: '#dc2626' }}>Delete</button>
                     </div>
                   </div>
                 ))}
@@ -713,17 +1274,11 @@ export default function AdminPanel() {
           </div>
         )}
 
+        {/* 6. THALI COMPONENTS */}
         {tab === 'thali' && (
           <div style={{ display: 'grid', gap: 16 }}>
             <form onSubmit={saveThaliComponent} style={cardStyle}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ marginTop: 0 }}>{editingCompId ? 'Edit Thali Component' : 'Add Thali Component'}</h2>
-                {editingCompId && (
-                  <button type="button" onClick={resetCompForm} style={{ ...btnPrimary, background: '#64748b' }}>
-                    Cancel Edit
-                  </button>
-                )}
-              </div>
+              <h2 style={{ marginTop: 0 }}>{editingCompId ? 'Edit Thali Component' : 'Add Thali Component'}</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
                 <input style={inputStyle} placeholder="Component Name" value={compName} onChange={e => setCompName(e.target.value)} required />
                 <input style={inputStyle} type="number" placeholder="Base Price (₹)" value={compPrice} onChange={e => setCompPrice(e.target.value)} required />
@@ -744,29 +1299,18 @@ export default function AdminPanel() {
                 </label>
               </div>
               <input style={{ ...inputStyle, marginTop: 10 }} placeholder="Description" value={compDesc} onChange={e => setCompDesc(e.target.value)} />
-              <button type="submit" style={{ ...btnPrimary, marginTop: 12 }}>
-                {editingCompId ? '💾 Update Component' : '+ Add Component'}
-              </button>
+              <button type="submit" style={{ ...btnPrimary, marginTop: 12 }}>{editingCompId ? '💾 Update' : '+ Add Component'}</button>
             </form>
 
             <div style={cardStyle}>
               <h2 style={{ marginTop: 0 }}>Thali Components ({snapshot?.thali_components?.length || 0})</h2>
               <div style={{ display: 'grid', gap: 10 }}>
                 {(snapshot?.thali_components || []).map(c => (
-                  <div key={c._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.04)' }}>
-                    <div>
-                      <strong>{c.name}</strong> · ₹{c.base_price} ·{' '}
-                      <span style={{ fontSize: 12, color: '#94a3b8' }}>
-                        {c.category} {c.is_customizable_quantity ? `(${c.default_quantity} ${c.quantity_unit || ''})` : ''}
-                      </span>
-                    </div>
+                  <div key={c._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                    <div><strong>{c.name}</strong> · ₹{c.base_price} · <span style={{ fontSize: 12, color: '#64748b' }}>{c.category}</span></div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => startEditComp(c)} style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: '#0284c7' }}>
-                        Edit
-                      </button>
-                      <button onClick={() => deleteThaliComponent(c._id)} style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: '#dc2626' }}>
-                        Delete
-                      </button>
+                      <button onClick={() => startEditComp(c)} style={{ ...btnPrimary, padding: '6px 12px', background: '#0284c7' }}>Edit</button>
+                      <button onClick={() => deleteThaliComponent(c._id)} style={{ ...btnPrimary, padding: '6px 12px', background: '#dc2626' }}>Delete</button>
                     </div>
                   </div>
                 ))}
@@ -775,6 +1319,25 @@ export default function AdminPanel() {
           </div>
         )}
 
+        {/* 7. USERS */}
+        {tab === 'users' && (
+          <div style={cardStyle}>
+            <h2 style={{ marginTop: 0 }}>Users ({snapshot?.users?.length || 0})</h2>
+            <div style={{ display: 'grid', gap: 10 }}>
+              {(snapshot?.users || []).map(u => (
+                <div key={u._id} style={{ padding: 14, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                    <strong>{u.name}</strong>
+                    <span style={{ fontSize: 13, color: '#ea580c', fontWeight: 700 }}>Orders: {u.total_orders ?? 0} · Spent: ₹{u.total_spent ?? 0}</span>
+                  </div>
+                  <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>{u.email || '—'} · {u.phone || '—'}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 8. OFFERS */}
         {tab === 'offers' && (
           <div style={{ display: 'grid', gap: 16 }}>
             <form onSubmit={addOffer} style={cardStyle}>
@@ -796,19 +1359,13 @@ export default function AdminPanel() {
               <h2 style={{ marginTop: 0 }}>Offers ({snapshot?.offers?.length || 0})</h2>
               <div style={{ display: 'grid', gap: 10 }}>
                 {(snapshot?.offers || []).map(offer => (
-                  <div key={offer._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.04)' }}>
-                    <div>
-                      <strong>{offer.code}</strong> — {offer.title}
-                    </div>
+                  <div key={offer._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                    <div><strong>{offer.code}</strong> — {offer.title}</div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        onClick={() => quickToggle('offer', offer._id)}
-                        style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: offer.is_active !== false ? '#16a34a' : '#64748b' }}>
+                      <button onClick={() => quickToggle('offer', offer._id)} style={{ ...btnPrimary, padding: '6px 12px', background: offer.is_active !== false ? '#16a34a' : '#64748b' }}>
                         {offer.is_active !== false ? 'Active' : 'Paused'}
                       </button>
-                      <button onClick={() => deleteOffer(offer._id)} style={{ ...btnPrimary, padding: '6px 12px', fontSize: 12, background: '#dc2626' }}>
-                        Delete
-                      </button>
+                      <button onClick={() => deleteOffer(offer._id)} style={{ ...btnPrimary, padding: '6px 12px', background: '#dc2626' }}>Delete</button>
                     </div>
                   </div>
                 ))}
@@ -816,133 +1373,7 @@ export default function AdminPanel() {
             </div>
           </div>
         )}
-
-        {tab === 'users' && (
-          <div style={cardStyle}>
-            <h2 style={{ marginTop: 0 }}>Registered Users ({snapshot?.users?.length || 0})</h2>
-            <div style={{ display: 'grid', gap: 10 }}>
-              {(snapshot?.users || []).map(u => (
-                <div key={u._id} style={{ padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                    <strong>{u.name}</strong>
-                    <span style={{ fontSize: 13, color: '#fb923c' }}>
-                      Orders: {u.total_orders ?? 0} · Spent: ₹{u.total_spent ?? 0}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 4 }}>
-                    {u.email || '—'} · {u.phone || '—'}
-                  </div>
-                  {(u.addresses || []).length > 0 && (
-                    <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
-                      📍 {(u.addresses || []).map((a: any) => a.address).join(' | ')}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {tab === 'home' && homeDraft && (
-          <form onSubmit={saveHomeConfig} style={{ display: 'grid', gap: 16 }}>
-            <div style={cardStyle}>
-              <h2 style={{ marginTop: 0 }}>Meal Mode & Store Controls</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Meal Mode Override</label>
-                  <select
-                    style={inputStyle}
-                    value={homeDraft.meal_mode_override || 'auto'}
-                    onChange={e => setHomeDraft({ ...homeDraft, meal_mode_override: e.target.value })}>
-                    <option value="auto">Auto (Time-based)</option>
-                    <option value="lunch">Force Lunch</option>
-                    <option value="dinner">Force Dinner</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Default Home Mode</label>
-                  <select
-                    style={inputStyle}
-                    value={homeDraft.default_home_mode || 'meal'}
-                    onChange={e => setHomeDraft({ ...homeDraft, default_home_mode: e.target.value })}>
-                    <option value="meal">Meal (Lunch/Dinner)</option>
-                    <option value="thali">Make My Thali</option>
-                    <option value="antykitch">Antykitch</option>
-                  </select>
-                </div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, paddingTop: 22 }}>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(homeDraft.instant_delivery_enabled)}
-                    onChange={e => setHomeDraft({ ...homeDraft, instant_delivery_enabled: e.target.checked })}
-                  />
-                  Instant Delivery Enabled
-                </label>
-              </div>
-            </div>
-
-            {homeDraft.sections && (
-              <div style={cardStyle}>
-                <h2 style={{ marginTop: 0 }}>Show / Hide Home Sections</h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
-                  {Object.keys(homeDraft.sections).map(secKey => (
-                    <label key={secKey} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(homeDraft.sections[secKey])}
-                        onChange={e =>
-                          setHomeDraft({
-                            ...homeDraft,
-                            sections: { ...homeDraft.sections, [secKey]: e.target.checked },
-                          })
-                        }
-                      />
-                      {secKey}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {homeDraft.banners && (
-              <div style={cardStyle}>
-                <h2 style={{ marginTop: 0 }}>Lunch & Dinner Banner Editor</h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-                  {(['lunch', 'dinner'] as const).map(meal => (
-                    <div key={meal} style={{ display: 'grid', gap: 8 }}>
-                      <strong style={{ textTransform: 'uppercase', color: '#fb923c' }}>{meal} Banner</strong>
-                      {(['pill', 'title', 'subtitle', 'hours', 'cta_text'] as const).map(field => (
-                        <input
-                          key={field}
-                          style={inputStyle}
-                          placeholder={`${meal} ${field}`}
-                          value={homeDraft.banners?.[meal]?.[field] || ''}
-                          onChange={e =>
-                            setHomeDraft({
-                              ...homeDraft,
-                              banners: {
-                                ...homeDraft.banners,
-                                [meal]: {
-                                  ...(homeDraft.banners?.[meal] || {}),
-                                  [field]: e.target.value,
-                                },
-                              },
-                            })
-                          }
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <button type="submit" style={btnPrimary}>
-              💾 Save All Home Control Settings
-            </button>
-          </form>
-        )}
-      </div>
+      </main>
     </div>
   );
 }
