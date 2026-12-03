@@ -316,19 +316,13 @@ export const FALLBACK_OFFERS: OfferItem[] = [
 ];
 
 export const FALLBACK_USER: UserProfile = {
-  _id: 'user_1',
-  name: 'Asif Aslam',
-  email: 'Asif@gmail.com',
-  phone: '9708299494',
-  addresses: [
-    {
-      type: 'home',
-      address: '123 Main Street, Patna, Bihar',
-      is_default: true,
-    },
-  ],
-  total_orders: 2,
-  total_spent: 730,
+  _id: 'guest',
+  name: 'Guest User',
+  email: '',
+  phone: '',
+  addresses: [],
+  total_orders: 0,
+  total_spent: 0,
 };
 
 export const FALLBACK_ORDERS: OrderRecord[] = [

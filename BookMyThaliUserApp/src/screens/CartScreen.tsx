@@ -326,7 +326,7 @@ export const CartScreen: React.FC<Props> = ({
                       <Text
                         style={[styles.addrUserLine, { color: theme.surfaceText }]}
                         numberOfLines={1}>
-                        {user.name} · {user.phone}
+                        {[user.name, user.phone].filter(Boolean).join(' · ')}
                       </Text>
                       <TouchableOpacity
                         onPress={() => setAddressModalVisible(true)}

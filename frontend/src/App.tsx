@@ -141,6 +141,7 @@ export default function App() {
       setOffers([]);
       setThaliComponents([]);
       setOrders([]);
+      setUser(FALLBACK_USER);
       setIsConnected(false);
     } finally {
       setIsSyncing(false);
@@ -712,9 +713,9 @@ export default function App() {
                 }}>
                 {user.name.charAt(0).toUpperCase()}
               </div>
-              <h2 style={{ margin: 0 }}>{user.name}</h2>
+              <h2 style={{ margin: 0 }}>{user.name || 'Guest User'}</h2>
               <p style={{ margin: '4px 0 12px', fontSize: 13, color: 'var(--text-secondary)' }}>
-                {user.email} · {user.phone}
+                {[user.email, user.phone].filter(Boolean).join(' · ') || 'Guest mode'}
               </p>
               <div style={{ display: 'flex', justifyContent: 'space-around' }}>
                 <div>

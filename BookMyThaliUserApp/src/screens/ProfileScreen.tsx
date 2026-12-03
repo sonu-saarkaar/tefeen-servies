@@ -405,7 +405,7 @@ export const ProfileScreen: React.FC<Props> = ({
           {user.name}
         </Text>
         <Text style={[styles.userContact, { color: theme.textSecondary }]}>
-          {user.email} · {user.phone}
+          {[user.email, user.phone].filter(Boolean).join(' · ') || 'Guest mode'}
         </Text>
 
         <View style={styles.statsRow}>

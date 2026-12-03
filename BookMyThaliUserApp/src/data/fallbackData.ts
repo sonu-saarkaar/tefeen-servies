@@ -360,25 +360,19 @@ export const FALLBACK_ORDERS: Order[] = [
 ];
 
 export const FALLBACK_USER: UserProfile = {
-  _id: 'user123',
-  name: 'John Doe',
-  email: 'john@example.com',
-  phone: '+91 9876543210',
+  _id: 'guest',
+  name: 'Guest User',
+  email: '',
+  phone: '',
   preferences: {
     veg: true,
-    favorite_cuisines: ['punjabi', 'south-indian'],
+    favorite_cuisines: [],
     allergies: [],
   },
-  addresses: [
-    {
-      type: 'home',
-      address: '123 Main Street, City, State',
-      is_default: true,
-    },
-  ],
-  created_at: new Date().toISOString(),
-  total_orders: 2,
-  total_spent: 730,
+  addresses: [],
+  created_at: '',
+  total_orders: 0,
+  total_spent: 0,
 };
 
 export const FALLBACK_OFFERS: OfferItem[] = [
