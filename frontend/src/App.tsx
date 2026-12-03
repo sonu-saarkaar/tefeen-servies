@@ -1,11 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ANTYKITCH_ITEMS,
   CartItem,
-  FALLBACK_FOODS,
-  FALLBACK_OFFERS,
-  FALLBACK_ORDERS,
-  FALLBACK_THALI_COMPONENTS,
   FALLBACK_USER,
   FoodItem,
   getFoodEmoji,
@@ -16,7 +11,6 @@ import {
   OrderRecord,
   PageTab,
   SubScreen,
-  THALI_COMBO_ITEMS,
   ThaliComponent,
   UserProfile,
 } from './data';
@@ -54,15 +48,14 @@ export default function App() {
   const [under150, setUnder150] = useState(false);
   const [selectedCuisine, setSelectedCuisine] = useState('');
 
-  const [foods, setFoods] = useState<FoodItem[]>(FALLBACK_FOODS);
-  const [thaliComponents, setThaliComponents] = useState<ThaliComponent[]>(
-    FALLBACK_THALI_COMPONENTS,
-  );
-  const [offers, setOffers] = useState<OfferItem[]>(FALLBACK_OFFERS);
-  const [orders, setOrders] = useState<OrderRecord[]>(FALLBACK_ORDERS);
+  const [foods, setFoods] = useState<FoodItem[]>([]);
+  const [thaliComponents, setThaliComponents] = useState<ThaliComponent[]>([]);
+  const [offers, setOffers] = useState<OfferItem[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [user, setUser] = useState<UserProfile>(FALLBACK_USER);
   const [locationText, setLocationText] = useState('Patna, Bihar');
   const [isConnected, setIsConnected] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(true);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [deliveryType, setDeliveryType] = useState<'regular' | 'instant'>('regular');
@@ -111,56 +104,66 @@ export default function App() {
   }, []);
 
   // Sync exact same data from Flask backend (/api/menu, /api/thali-components, /api/orders, /api/profile)
+  const loadBackendData = async () => {
+    setIsSyncing(true);
+    const fetchJson = async (url: string) => {
+      const res = await fetch(url);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error(`Invalid backend response (${res.status})`);
+      }
+      return res.json();
+    };
+
+    try {
+      const [menuRes, compRes, ordRes, profRes] = await Promise.all([
+        fetchJson(`${API_BASE}/api/menu?meal_type=all`),
+        fetchJson(`${API_BASE}/api/thali-components`),
+        fetchJson(`${API_BASE}/api/orders`),
+        fetchJson(`${API_BASE}/api/profile`),
+      ]);
+      setFoods(Array.isArray(menuRes?.items) ? menuRes.items : []);
+      setOffers(Array.isArray(menuRes?.offers) ? menuRes.offers : []);
+      if (menuRes?.home_config) {
+        setHomeConfig(menuRes.home_config);
+        if (menuRes.home_config.default_home_mode) {
+          setHomeMode(menuRes.home_config.default_home_mode);
+        }
+      }
+      setThaliComponents(Array.isArray(compRes?.components) ? compRes.components : []);
+      setOrders(Array.isArray(ordRes?.orders) ? ordRes.orders : []);
+      if (profRes?.user) {
+        setUser(profRes.user);
+      }
+      setIsConnected(true);
+    } catch {
+      setFoods([]);
+      setOffers([]);
+      setThaliComponents([]);
+      setOrders([]);
+      setIsConnected(false);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   useEffect(() => {
-    Promise.all([
-      fetch(`${API_BASE}/api/menu?meal_type=all`).then(r => r.json()),
-      fetch(`${API_BASE}/api/thali-components`).then(r => r.json()),
-      fetch(`${API_BASE}/api/orders`).then(r => r.json()),
-      fetch(`${API_BASE}/api/profile`).then(r => r.json()),
-    ])
-      .then(([menuRes, compRes, ordRes, profRes]) => {
-        if (Array.isArray(menuRes?.items) && menuRes.items.length > 0) {
-          setFoods(menuRes.items);
-        }
-        if (Array.isArray(menuRes?.offers) && menuRes.offers.length > 0) {
-          setOffers(menuRes.offers);
-        }
-        if (menuRes?.home_config) {
-          setHomeConfig(menuRes.home_config);
-          if (menuRes.home_config.default_home_mode) {
-            setHomeMode(menuRes.home_config.default_home_mode);
-          }
-        }
-        if (Array.isArray(compRes?.components) && compRes.components.length > 0) {
-          setThaliComponents(compRes.components);
-        }
-        if (Array.isArray(ordRes?.orders) && ordRes.orders.length > 0) {
-          setOrders(ordRes.orders);
-        }
-        if (profRes?.user) {
-          setUser(profRes.user);
-        }
-        setIsConnected(true);
-      })
-      .catch(() => setIsConnected(false));
+    loadBackendData();
   }, []);
 
   const modeFoods = useMemo(() => {
+    if (!isConnected) return [];
     switch (homeMode) {
-      case 'thali': {
-        const list = foods.filter(
+      case 'thali':
+        return foods.filter(
           f => f.cuisine_type === 'thali' || f.name.toLowerCase().includes('thali'),
         );
-        return list.length > 0 ? list : THALI_COMBO_ITEMS;
-      }
-      case 'antykitch': {
-        const list = foods.filter(f => f.cuisine_type === 'antykitch');
-        return list.length > 0 ? list : ANTYKITCH_ITEMS;
-      }
+      case 'antykitch':
+        return foods.filter(f => f.cuisine_type === 'antykitch');
       default:
         return foods.filter(f => f.meal_type === mealType && f.is_available !== false);
     }
-  }, [homeMode, foods, mealType]);
+  }, [homeMode, foods, mealType, isConnected]);
 
   const filteredFoods = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -995,8 +998,33 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="menu-grid">
-                  {filteredFoods.map(item => (
+                {!isConnected ? (
+                  <div
+                    style={{
+                      padding: '40px 24px',
+                      textAlign: 'center',
+                      borderRadius: 20,
+                      border: '1px dashed rgba(255,255,255,0.2)',
+                      background: 'rgba(15, 23, 42, 0.35)',
+                    }}>
+                    <div style={{ fontSize: 32, marginBottom: 8 }}>📡</div>
+                    <h3 style={{ margin: '0 0 6px', fontSize: 18 }}>
+                      {isSyncing ? 'Connecting to Backend...' : 'Backend Server Offline'}
+                    </h3>
+                    <p style={{ margin: '0 0 16px', opacity: 0.75, fontSize: 14 }}>
+                      {isSyncing
+                        ? 'Menu aur orders load ho rahe hain...'
+                        : 'Backend connect nahi hai. Items load karne ke liye backend server connect karein.'}
+                    </p>
+                    {!isSyncing && (
+                      <button className="btn-cart" onClick={loadBackendData}>
+                        🔄 Retry Connection
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="menu-grid">
+                    {filteredFoods.map(item => (
                     <article key={item._id} className="food-card">
                       <div className="food-img-frame">
                         <div className="food-img-wrap">
@@ -1035,7 +1063,8 @@ export default function App() {
                       </div>
                     </article>
                   ))}
-                </div>
+                  </div>
+                )}
               </>
             )}
           </>
