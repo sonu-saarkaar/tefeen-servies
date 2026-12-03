@@ -11,12 +11,12 @@ if TYPE_CHECKING:
 # Check for common stdlib modules that must not be shadowed by project files.
 project_root = os.path.abspath(os.path.dirname(__file__))
 
-# strengthen shadow detection: search project tree for ast.py / pkgutil.py
+# Check only top-level project_root for files that would actually shadow stdlib modules.
 shadow_candidates = []
-for root, dirs, files in os.walk(project_root):
-    for f in files:
-        if f in ("ast.py", "ast.pyc", "pkgutil.py", "pkgutil.pyc"):
-            shadow_candidates.append(os.path.join(root, f))
+for f in ("ast.py", "ast.pyc", "pkgutil.py", "pkgutil.pyc"):
+    candidate = os.path.join(project_root, f)
+    if os.path.isfile(candidate):
+        shadow_candidates.append(candidate)
 if shadow_candidates:
     print("Error: local file(s) found that shadow Python standard library modules:")
     for p in shadow_candidates:
