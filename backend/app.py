@@ -562,6 +562,9 @@ def _build_admin_snapshot():
         "home_config": _serialize_doc(home_screen_config),
         "offers": _serialize_doc(offers_data),
         "food_items": _serialize_doc(food_items_data),
+        "thali_components": _serialize_doc(thali_components_data),
+        "users": _serialize_doc(users_data),
+        "s3_configured": is_s3_configured(),
         "resolved_meal_type": _resolve_meal_type(),
         "server_time": datetime.now().isoformat(),
     }
@@ -1736,17 +1739,109 @@ def admin_api_add_food_item():
     return jsonify({'success': True, 'item': _serialize_doc(new_item), 'snapshot': _build_admin_snapshot()})
 
 
-@app.route('/admin/api/food-items/<item_id>', methods=['DELETE'])
+@app.route('/admin/api/food-items/<item_id>', methods=['PUT', 'DELETE'])
 @admin_required
-def admin_api_delete_food_item(item_id):
+def admin_api_food_item_detail(item_id):
     global food_items_data
-    exists = any(f.get('_id') == item_id for f in food_items_data)
-    if not exists:
+    item = next((f for f in food_items_data if f.get('_id') == item_id), None)
+    if not item:
         return jsonify({'success': False, 'message': 'Item not found'}), 404
-    food_items_data = [f for f in food_items_data if f.get('_id') != item_id]
-    delete_record(DB_PATH, 'food_items', item_id)
-    _broadcast_admin_event('food_item_deleted', {'item_id': item_id, 'snapshot': _build_admin_snapshot()})
-    return jsonify({'success': True, 'snapshot': _build_admin_snapshot()})
+    if request.method == 'DELETE':
+        food_items_data = [f for f in food_items_data if f.get('_id') != item_id]
+        delete_record(DB_PATH, 'food_items', item_id)
+        _broadcast_admin_event('food_item_deleted', {'item_id': item_id, 'snapshot': _build_admin_snapshot()})
+        return jsonify({'success': True, 'snapshot': _build_admin_snapshot()})
+
+    data = request.get_json(silent=True) or {}
+    if 'name' in data and str(data['name']).strip():
+        item['name'] = str(data['name']).strip()
+    if 'description' in data:
+        item['description'] = str(data['description']).strip()
+    if 'size' in data:
+        item['size'] = str(data['size']).strip()
+    if 'price' in data:
+        item['price'] = float(data['price'])
+    if 'meal_type' in data and data['meal_type'] in ('lunch', 'dinner'):
+        item['meal_type'] = data['meal_type']
+    if 'cuisine_type' in data:
+        item['cuisine_type'] = str(data['cuisine_type']).strip()
+    if 'is_veg' in data:
+        item['is_veg'] = bool(data['is_veg'])
+    if 'show_make_thali' in data:
+        item['show_make_thali'] = bool(data['show_make_thali'])
+    if 'is_available' in data:
+        item['is_available'] = bool(data['is_available'])
+    if 'image_url' in data and str(data['image_url']).strip():
+        item['image_url'] = str(data['image_url']).strip()
+    upsert_record(DB_PATH, 'food_items', item)
+    _broadcast_admin_event('food_item_updated', {'item': _serialize_doc(item), 'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'item': _serialize_doc(item), 'snapshot': _build_admin_snapshot()})
+
+
+@app.route('/admin/api/thali-components', methods=['POST'])
+@admin_required
+def admin_api_add_thali_component():
+    data = request.get_json(silent=True) or {}
+    name = (data.get('name') or '').strip()
+    category = (data.get('category') or 'Sabji').strip()
+    if not name:
+        return jsonify({'success': False, 'message': 'Component name is required'}), 400
+    is_custom = bool(data.get('is_customizable_quantity', False))
+    new_comp = {
+        '_id': f"thali_{category.lower()}_{int(datetime.now().timestamp() * 1000)}",
+        'name': name,
+        'description': (data.get('description') or '').strip() or 'Fresh thali component',
+        'base_price': float(data.get('base_price') or 0),
+        'category': category,
+        'is_customizable_quantity': is_custom,
+        'quantity_unit': (data.get('quantity_unit') or 'gm') if is_custom else None,
+        'default_quantity': float(data.get('default_quantity') or 1) if is_custom else 1,
+        'image_url': (data.get('image_url') or '').strip() or '/static/images/food-placeholder.svg',
+        'is_veg': bool(data.get('is_veg', True)),
+        'is_available': bool(data.get('is_available', True)),
+        'created_at': datetime.now(),
+    }
+    thali_components_data.append(new_comp)
+    upsert_record(DB_PATH, 'thali_components', new_comp)
+    _broadcast_admin_event('thali_component_updated', {'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'component': _serialize_doc(new_comp), 'snapshot': _build_admin_snapshot()})
+
+
+@app.route('/admin/api/thali-components/<comp_id>', methods=['PUT', 'DELETE'])
+@admin_required
+def admin_api_thali_component_detail(comp_id):
+    global thali_components_data
+    comp = next((c for c in thali_components_data if c.get('_id') == comp_id), None)
+    if not comp:
+        return jsonify({'success': False, 'message': 'Thali component not found'}), 404
+    if request.method == 'DELETE':
+        thali_components_data = [c for c in thali_components_data if c.get('_id') != comp_id]
+        delete_record(DB_PATH, 'thali_components', comp_id)
+        _broadcast_admin_event('thali_component_updated', {'snapshot': _build_admin_snapshot()})
+        return jsonify({'success': True, 'snapshot': _build_admin_snapshot()})
+
+    data = request.get_json(silent=True) or {}
+    if 'name' in data and str(data['name']).strip():
+        comp['name'] = str(data['name']).strip()
+    if 'description' in data:
+        comp['description'] = str(data['description']).strip()
+    if 'base_price' in data:
+        comp['base_price'] = float(data['base_price'])
+    if 'category' in data:
+        comp['category'] = str(data['category']).strip()
+    if 'is_customizable_quantity' in data:
+        comp['is_customizable_quantity'] = bool(data['is_customizable_quantity'])
+    if 'quantity_unit' in data:
+        comp['quantity_unit'] = data['quantity_unit'] if comp.get('is_customizable_quantity') else None
+    if 'default_quantity' in data:
+        comp['default_quantity'] = float(data['default_quantity'])
+    if 'is_veg' in data:
+        comp['is_veg'] = bool(data['is_veg'])
+    if 'is_available' in data:
+        comp['is_available'] = bool(data['is_available'])
+    upsert_record(DB_PATH, 'thali_components', comp)
+    _broadcast_admin_event('thali_component_updated', {'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'component': _serialize_doc(comp), 'snapshot': _build_admin_snapshot()})
 
 
 @app.route('/admin/api/offers', methods=['POST'])
