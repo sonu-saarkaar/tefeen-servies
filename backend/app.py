@@ -675,8 +675,17 @@ orders_data[:] = _persisted_state["orders"]
 users_data[:] = _persisted_state["users"]
 offers_data[:] = _persisted_state["offers"]
 thali_components_data[:] = _persisted_state["thali_components"]
-home_screen_config.clear()
-home_screen_config.update(_persisted_state["home_screen_config"])
+def _deep_merge_dict(base: dict, override: dict) -> dict:
+    for k, v in (override or {}).items():
+        if isinstance(v, dict) and isinstance(base.get(k), dict):
+            _deep_merge_dict(base[k], v)
+        elif v is not None:
+            base[k] = v
+    return base
+
+
+if isinstance(_persisted_state.get("home_screen_config"), dict) and _persisted_state["home_screen_config"]:
+    _deep_merge_dict(home_screen_config, _persisted_state["home_screen_config"])
 
 if is_s3_configured():
     _s3_boot = sync_project_assets_to_s3(

@@ -15,6 +15,112 @@ type AdminTab =
 
 type DesignerSubTab = 'theme' | 'visibility' | 'buttons' | 'offers';
 
+const SECTION_LABELS: [string, string][] = [
+  ['show_header', 'Top Header / Popsheet'],
+  ['show_banner', 'Hero Banner'],
+  ['show_announcements', 'Announcements Ticker'],
+  ['show_search', 'Search Bar'],
+  ['show_filters', 'Filter Chips Row'],
+  ['show_all_filter', '"All" Filter Chip'],
+  ['show_veg_filter', '"Veg" Filter Chip'],
+  ['show_non_veg_filter', '"Non-Veg" Filter Chip'],
+  ['show_under150_filter', '"Under ₹150" Chip'],
+  ['show_mode_switch', '3 Mode Buttons'],
+  ['show_offers_strip', 'Offers Strip'],
+  ['show_thali_cta', 'Build Custom Thali CTA'],
+  ['show_menu_grid', 'Food Menu Grid'],
+];
+
+const DEFAULT_HOME_CONFIG = {
+  meal_mode_override: 'auto',
+  default_home_mode: 'meal',
+  instant_delivery_enabled: true,
+  offers_section_title: 'Special Offers for You',
+  sections: {
+    show_header: true,
+    show_banner: true,
+    show_announcements: true,
+    show_search: true,
+    show_filters: true,
+    show_all_filter: true,
+    show_veg_filter: true,
+    show_non_veg_filter: true,
+    show_under150_filter: true,
+    show_mode_switch: true,
+    show_offers_strip: true,
+    show_thali_cta: true,
+    show_menu_grid: true,
+  },
+  enabled_modes: { thali: true, meal: true, antykitch: true },
+  mode_labels: {
+    thali: '🍴 Make My Thali',
+    meal_lunch: '☀️ Lunch',
+    meal_dinner: '🌙 Dinner',
+    antykitch: '🍲 Antykitch',
+  },
+  theme_colors: {
+    lunch: {
+      popsheet_bg: '#FF924C',
+      popsheet_text: '#FFFFFF',
+      primary: '#FF6B35',
+      secondary: '#F7931E',
+      banner_bg: '#FF7A3D',
+      gradient_start: '#FF9A56',
+      gradient_mid: '#FFAD56',
+      gradient_end: '#FFC947',
+      card_bg: '#FFFFFF',
+      nav_bg: '#FFFFFF',
+    },
+    dinner: {
+      popsheet_bg: '#1A1A2E',
+      popsheet_text: '#FFFFFF',
+      primary: '#6366F1',
+      secondary: '#8B5CF6',
+      banner_bg: '#26345A',
+      gradient_start: '#1A1A2E',
+      gradient_mid: '#16213E',
+      gradient_end: '#0F3460',
+      card_bg: '#1E2746',
+      nav_bg: '#12182E',
+    },
+  },
+  banners: {
+    lunch: {
+      pill: 'LUNCH SPECIAL',
+      title: 'Tefeen Service',
+      subtitle: 'Fresh Home-Style Indian Meals',
+      hours: '12:00 PM - 2:00 PM',
+      cta_text: 'Order Now',
+    },
+    dinner: {
+      pill: 'DINNER SPECIAL',
+      title: 'Tefeen Service',
+      subtitle: 'Premium Indian Cuisine Delivered Fresh',
+      hours: '8:00 PM - 10:00 PM',
+      cta_text: 'Order Now',
+    },
+  },
+};
+
+function mergeHomeConfig(incoming: any) {
+  const src = incoming || {};
+  return {
+    ...DEFAULT_HOME_CONFIG,
+    ...src,
+    sections: { ...DEFAULT_HOME_CONFIG.sections, ...(src.sections || {}) },
+    enabled_modes: { ...DEFAULT_HOME_CONFIG.enabled_modes, ...(src.enabled_modes || {}) },
+    mode_labels: { ...DEFAULT_HOME_CONFIG.mode_labels, ...(src.mode_labels || {}) },
+    theme_colors: {
+      lunch: { ...DEFAULT_HOME_CONFIG.theme_colors.lunch, ...(src.theme_colors?.lunch || {}) },
+      dinner: { ...DEFAULT_HOME_CONFIG.theme_colors.dinner, ...(src.theme_colors?.dinner || {}) },
+    },
+    banners: {
+      lunch: { ...DEFAULT_HOME_CONFIG.banners.lunch, ...(src.banners?.lunch || {}) },
+      dinner: { ...DEFAULT_HOME_CONFIG.banners.dinner, ...(src.banners?.dinner || {}) },
+    },
+  };
+}
+
 const THEME_PRESETS: Record<
   string,
   {
@@ -193,7 +299,7 @@ export default function AdminPanel() {
   const [offerMinOrder, setOfferMinOrder] = useState('150');
 
   // Home config draft
-  const [homeDraft, setHomeDraft] = useState<any>(null);
+  const [homeDraft, setHomeDraft] = useState<any>(() => mergeHomeConfig(null));
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -206,8 +312,8 @@ export default function AdminPanel() {
     try {
       const data = await adminFetch('/admin/api/live-snapshot', activeToken);
       setSnapshot(data);
-      if (data.home_config) {
-        setHomeDraft((prev: any) => prev || data.home_config);
+      if (data.home_config && !silent) {
+        setHomeDraft(mergeHomeConfig(data.home_config));
       }
     } catch (err: any) {
       if (err?.status === 401) {
@@ -903,20 +1009,20 @@ export default function AdminPanel() {
                   </div>
                 )}
 
-                {designerTab === 'visibility' && homeDraft.sections && (
+                {designerTab === 'visibility' && (
                   <div style={cardStyle}>
                     <h2 style={{ marginTop: 0, fontSize: 18 }}>👁️ Show &amp; Hide Sections</h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
-                      {Object.keys(homeDraft.sections).map(secKey => (
-                        <label key={secKey} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 10, border: '1px solid #e2e8f0' }}>
-                          <span style={{ fontSize: 14, fontWeight: 600 }}>{secKey}</span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                      {SECTION_LABELS.map(([secKey, secLabel]) => (
+                        <label key={secKey} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }}>
+                          <span style={{ fontSize: 13, fontWeight: 600 }}>{secLabel}</span>
                           <input
                             type="checkbox"
-                            checked={Boolean(homeDraft.sections[secKey])}
+                            checked={homeDraft.sections?.[secKey] !== false}
                             onChange={e =>
                               setHomeDraft({
                                 ...homeDraft,
-                                sections: { ...homeDraft.sections, [secKey]: e.target.checked },
+                                sections: { ...(homeDraft.sections || {}), [secKey]: e.target.checked },
                               })
                             }
                           />
@@ -930,34 +1036,96 @@ export default function AdminPanel() {
                   <div style={{ display: 'grid', gap: 16 }}>
                     <div style={cardStyle}>
                       <h2 style={{ marginTop: 0, fontSize: 18 }}>🔘 3 Mode Buttons</h2>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-                        {(['thali', 'meal', 'antykitch'] as const).map(mKey => (
-                          <div key={mKey} style={{ padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 8 }}>
-                              <input
-                                type="checkbox"
-                                checked={homeDraft.enabled_modes?.[mKey] !== false}
-                                onChange={e =>
-                                  setHomeDraft({
-                                    ...homeDraft,
-                                    enabled_modes: { ...(homeDraft.enabled_modes || {}), [mKey]: e.target.checked },
-                                  })
-                                }
-                              />
-                              {mKey.toUpperCase()}
-                            </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+                        <div style={{ padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 8 }}>
                             <input
-                              style={inputStyle}
-                              value={homeDraft.mode_labels?.[mKey] || mKey}
+                              type="checkbox"
+                              checked={homeDraft.enabled_modes?.thali !== false}
                               onChange={e =>
                                 setHomeDraft({
                                   ...homeDraft,
-                                  mode_labels: { ...(homeDraft.mode_labels || {}), [mKey]: e.target.value },
+                                  enabled_modes: { ...(homeDraft.enabled_modes || {}), thali: e.target.checked },
                                 })
                               }
                             />
-                          </div>
-                        ))}
+                            THALI BUTTON
+                          </label>
+                          <input
+                            style={inputStyle}
+                            value={homeDraft.mode_labels?.thali || ''}
+                            onChange={e =>
+                              setHomeDraft({
+                                ...homeDraft,
+                                mode_labels: { ...(homeDraft.mode_labels || {}), thali: e.target.value },
+                              })
+                            }
+                          />
+                        </div>
+
+                        <div style={{ padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 8 }}>
+                            <input
+                              type="checkbox"
+                              checked={homeDraft.enabled_modes?.meal !== false}
+                              onChange={e =>
+                                setHomeDraft({
+                                  ...homeDraft,
+                                  enabled_modes: { ...(homeDraft.enabled_modes || {}), meal: e.target.checked },
+                                })
+                              }
+                            />
+                            MEAL BUTTON (Lunch/Dinner)
+                          </label>
+                          <input
+                            style={{ ...inputStyle, marginBottom: 8 }}
+                            placeholder="Lunch label"
+                            value={homeDraft.mode_labels?.meal_lunch || ''}
+                            onChange={e =>
+                              setHomeDraft({
+                                ...homeDraft,
+                                mode_labels: { ...(homeDraft.mode_labels || {}), meal_lunch: e.target.value },
+                              })
+                            }
+                          />
+                          <input
+                            style={inputStyle}
+                            placeholder="Dinner label"
+                            value={homeDraft.mode_labels?.meal_dinner || ''}
+                            onChange={e =>
+                              setHomeDraft({
+                                ...homeDraft,
+                                mode_labels: { ...(homeDraft.mode_labels || {}), meal_dinner: e.target.value },
+                              })
+                            }
+                          />
+                        </div>
+
+                        <div style={{ padding: 12, borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 8 }}>
+                            <input
+                              type="checkbox"
+                              checked={homeDraft.enabled_modes?.antykitch !== false}
+                              onChange={e =>
+                                setHomeDraft({
+                                  ...homeDraft,
+                                  enabled_modes: { ...(homeDraft.enabled_modes || {}), antykitch: e.target.checked },
+                                })
+                              }
+                            />
+                            ANTYKITCH BUTTON
+                          </label>
+                          <input
+                            style={inputStyle}
+                            value={homeDraft.mode_labels?.antykitch || ''}
+                            onChange={e =>
+                              setHomeDraft({
+                                ...homeDraft,
+                                mode_labels: { ...(homeDraft.mode_labels || {}), antykitch: e.target.value },
+                              })
+                            }
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -990,22 +1158,52 @@ export default function AdminPanel() {
                 )}
 
                 {designerTab === 'offers' && (
-                  <div style={cardStyle}>
-                    <h2 style={{ marginTop: 0, fontSize: 18 }}>🎁 Offers &amp; Quick Toggles</h2>
-                    <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Offers Section Title</label>
-                    <input
-                      style={{ ...inputStyle, marginBottom: 14 }}
-                      value={homeDraft.offers_section_title || ''}
-                      onChange={e => setHomeDraft({ ...homeDraft, offers_section_title: e.target.value })}
-                    />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+                  <div style={{ display: 'grid', gap: 16 }}>
+                    <div style={cardStyle}>
+                      <h2 style={{ marginTop: 0, fontSize: 18 }}>🎁 Offers &amp; Delivery</h2>
+                      <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Offers Section Title</label>
                       <input
-                        type="checkbox"
-                        checked={Boolean(homeDraft.instant_delivery_enabled)}
-                        onChange={e => setHomeDraft({ ...homeDraft, instant_delivery_enabled: e.target.checked })}
+                        style={{ ...inputStyle, marginBottom: 14 }}
+                        value={homeDraft.offers_section_title || ''}
+                        onChange={e => setHomeDraft({ ...homeDraft, offers_section_title: e.target.value })}
                       />
-                      Instant Delivery Enabled
-                    </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(homeDraft.instant_delivery_enabled)}
+                          onChange={e => setHomeDraft({ ...homeDraft, instant_delivery_enabled: e.target.checked })}
+                        />
+                        Instant Delivery Enabled
+                      </label>
+                    </div>
+
+                    <div style={cardStyle}>
+                      <h2 style={{ marginTop: 0, fontSize: 18 }}>⚡ Quick Offers &amp; Menu Toggles</h2>
+                      <div style={{ display: 'grid', gap: 8, maxHeight: 280, overflowY: 'auto' }}>
+                        {(snapshot?.offers || []).map(offer => (
+                          <div key={offer._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
+                            <span style={{ fontSize: 13 }}><strong>{offer.code}</strong> · {offer.title}</span>
+                            <button
+                              type="button"
+                              onClick={() => quickToggle('offer', offer._id)}
+                              style={{ ...btnPrimary, padding: '4px 10px', fontSize: 12, background: offer.is_active !== false ? '#16a34a' : '#64748b' }}>
+                              {offer.is_active !== false ? 'Active' : 'Paused'}
+                            </button>
+                          </div>
+                        ))}
+                        {(snapshot?.food_items || []).map(item => (
+                          <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
+                            <span style={{ fontSize: 13 }}>{item.name} · ₹{item.price}</span>
+                            <button
+                              type="button"
+                              onClick={() => quickToggle('food_item', item._id)}
+                              style={{ ...btnPrimary, padding: '4px 10px', fontSize: 12, background: item.is_available !== false ? '#16a34a' : '#64748b' }}>
+                              {item.is_available !== false ? 'Available' : 'Off'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1037,7 +1235,7 @@ export default function AdminPanel() {
                 </div>
 
                 <div style={{ padding: 12, display: 'grid', gap: 10 }}>
-                  {homeDraft.sections?.hero_banner !== false && (
+                  {homeDraft.sections?.show_banner !== false && (
                     <div style={{ background: activeTheme.banner_bg, color: '#fff', borderRadius: 14, padding: 14, textAlign: 'center' }}>
                       <div style={{ fontSize: 10, fontWeight: 700, opacity: 0.9 }}>{previewBanner.pill}</div>
                       <div style={{ fontSize: 17, fontWeight: 800, margin: '4px 0' }}>{previewBanner.title}</div>
@@ -1049,7 +1247,7 @@ export default function AdminPanel() {
                     </div>
                   )}
 
-                  {homeDraft.sections?.search_bar !== false && (
+                  {homeDraft.sections?.show_search !== false && (
                     <div style={{ background: '#fff', borderRadius: 10, padding: '7px 10px', display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b' }}>
                       <span>🔍 Search for food items...</span>
                       <span style={{ background: activeTheme.primary, color: '#fff', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
@@ -1058,39 +1256,49 @@ export default function AdminPanel() {
                     </div>
                   )}
 
-                  {homeDraft.sections?.mode_buttons !== false && (
+                  {homeDraft.sections?.show_mode_switch !== false && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                      {(['thali', 'meal', 'antykitch'] as const).map((m, idx) => (
-                        <div
-                          key={m}
-                          style={{
-                            textAlign: 'center',
-                            padding: '6px 4px',
-                            borderRadius: 10,
-                            fontSize: 10,
-                            fontWeight: 700,
-                            background: idx === 1 ? activeTheme.primary : '#fff',
-                            color: idx === 1 ? '#fff' : '#0f172a',
-                          }}>
-                          {homeDraft.mode_labels?.[m] || m}
+                      {homeDraft.enabled_modes?.thali !== false && (
+                        <div style={{ textAlign: 'center', padding: '6px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: '#fff', color: '#0f172a' }}>
+                          {homeDraft.mode_labels?.thali || 'Make My Thali'}
+                        </div>
+                      )}
+                      {homeDraft.enabled_modes?.meal !== false && (
+                        <div style={{ textAlign: 'center', padding: '6px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: activeTheme.primary, color: '#fff' }}>
+                          {editingMealTheme === 'dinner'
+                            ? homeDraft.mode_labels?.meal_dinner || '🌙 Dinner'
+                            : homeDraft.mode_labels?.meal_lunch || '☀️ Lunch'}
+                        </div>
+                      )}
+                      {homeDraft.enabled_modes?.antykitch !== false && (
+                        <div style={{ textAlign: 'center', padding: '6px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: '#fff', color: '#0f172a' }}>
+                          {homeDraft.mode_labels?.antykitch || 'Antykitch'}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {homeDraft.sections?.show_thali_cta !== false && (
+                    <div style={{ background: activeTheme.primary, color: '#fff', borderRadius: 10, padding: '7px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700 }}>
+                      ✨ Build Your Own Custom Thali →
+                    </div>
+                  )}
+
+                  {homeDraft.sections?.show_menu_grid !== false && (
+                    <div style={{ display: 'grid', gap: 6 }}>
+                      {(snapshot?.food_items || []).slice(0, 4).map(f => (
+                        <div key={f._id} style={{ background: activeTheme.card_bg, color: editingMealTheme === 'dinner' ? '#f8fafc' : '#0f172a', borderRadius: 10, padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontSize: 12, fontWeight: 700 }}>{f.name}</div>
+                            <div style={{ fontSize: 10, opacity: 0.7 }}>{f.cuisine_type} · ₹{f.price}</div>
+                          </div>
+                          <span style={{ background: activeTheme.primary, color: '#fff', padding: '3px 9px', borderRadius: 999, fontSize: 10, fontWeight: 700 }}>
+                            + Add
+                          </span>
                         </div>
                       ))}
                     </div>
                   )}
-
-                  <div style={{ display: 'grid', gap: 6 }}>
-                    {(snapshot?.food_items || []).slice(0, 4).map(f => (
-                      <div key={f._id} style={{ background: activeTheme.card_bg, color: editingMealTheme === 'dinner' ? '#f8fafc' : '#0f172a', borderRadius: 10, padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
-                          <div style={{ fontSize: 12, fontWeight: 700 }}>{f.name}</div>
-                          <div style={{ fontSize: 10, opacity: 0.7 }}>{f.cuisine_type} · ₹{f.price}</div>
-                        </div>
-                        <span style={{ background: activeTheme.primary, color: '#fff', padding: '3px 9px', borderRadius: 999, fontSize: 10, fontWeight: 700 }}>
-                          + Add
-                        </span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </div>
             </div>
