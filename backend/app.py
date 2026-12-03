@@ -15,23 +15,13 @@ frontend_dir = os.path.join(project_root, 'frontend')
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-# strengthen shadow detection: search project tree for ast.py / pkgutil.py (skip vendored/mobile toolchains)
-IGNORED_WALK_DIRS = {
-    "node_modules",
-    ".git",
-    "BookMyThaliUserApp",
-    "__pycache__",
-    ".venv",
-    "venv",
-    ".gradle",
-    "build",
-}
+# Check only top-level import roots for files that would actually shadow stdlib modules.
 shadow_candidates = []
-for root, dirs, files in os.walk(project_root):
-    dirs[:] = [d for d in dirs if d not in IGNORED_WALK_DIRS]
-    for f in files:
-        if f in ("ast.py", "ast.pyc", "pkgutil.py", "pkgutil.pyc"):
-            shadow_candidates.append(os.path.join(root, f))
+for check_dir in (backend_dir, project_root):
+    for f in ("ast.py", "ast.pyc", "pkgutil.py", "pkgutil.pyc"):
+        candidate = os.path.join(check_dir, f)
+        if os.path.isfile(candidate):
+            shadow_candidates.append(candidate)
 if shadow_candidates:
     print("Error: local file(s) found that shadow Python standard library modules:")
     for p in shadow_candidates:
