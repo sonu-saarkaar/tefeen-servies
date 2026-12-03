@@ -71,6 +71,7 @@ import hmac
 import base64
 import urllib.request
 import urllib.error
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 from database import (
     get_db_path,
@@ -925,15 +926,68 @@ def make_thali():
     })
 
 # Admin Authentication
+def _get_admin_serializer() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(app.secret_key, salt='makemythali-admin-token')
+
+
+def _generate_admin_token() -> str:
+    return _get_admin_serializer().dumps({'admin': True, 'username': ADMIN_USERNAME})
+
+
+def _verify_admin_token(token: str, max_age: int = 86400 * 7) -> bool:
+    if not token:
+        return False
+    try:
+        data = _get_admin_serializer().loads(token, max_age=max_age)
+        return bool(data and data.get('admin') is True)
+    except (BadSignature, SignatureExpired):
+        return False
+
+
+def _is_admin_authenticated() -> bool:
+    if session.get('admin_logged_in'):
+        return True
+    auth_header = (request.headers.get('Authorization') or '').strip()
+    if auth_header.lower().startswith('bearer '):
+        token = auth_header[7:].strip()
+        if _verify_admin_token(token):
+            return True
+    header_token = (request.headers.get('X-Admin-Token') or '').strip()
+    if _verify_admin_token(header_token):
+        return True
+    return False
+
+
 def admin_required(f):
     def decorated_function(*args, **kwargs):
-        if not session.get('admin_logged_in'):
+        if not _is_admin_authenticated():
             if request.path.startswith('/admin/api/'):
                 return jsonify({'success': False, 'message': 'Admin session expired. Please login again.'}), 401
             return redirect(url_for('admin_login'))
         return f(*args, **kwargs)
     decorated_function.__name__ = f.__name__
     return decorated_function
+
+
+@app.route('/admin/api/login', methods=['POST'])
+def admin_api_login():
+    data = request.get_json(silent=True) or {}
+    username = (data.get('username') or '').strip()
+    password = data.get('password') or ''
+    if not ADMIN_USERNAME or not ADMIN_PASSWORD:
+        return jsonify({'success': False, 'message': 'Admin credentials are not configured on server.'}), 500
+    if (
+        hmac.compare_digest(username.encode('utf-8'), ADMIN_USERNAME.encode('utf-8'))
+        and hmac.compare_digest(password.encode('utf-8'), ADMIN_PASSWORD.encode('utf-8'))
+    ):
+        session.permanent = True
+        session['admin_logged_in'] = True
+        return jsonify({
+            'success': True,
+            'token': _generate_admin_token(),
+            'username': ADMIN_USERNAME,
+        })
+    return jsonify({'success': False, 'message': 'Invalid username or password'}), 401
 
 # Admin Routes
 @app.route('/admin/login', methods=['GET', 'POST'])
@@ -1649,6 +1703,93 @@ def admin_api_update_order_status(order_id):
 def admin_api_live_snapshot():
     """Return full real-time admin snapshot."""
     return jsonify({'success': True, **_build_admin_snapshot()})
+
+
+@app.route('/admin/api/food-items', methods=['POST'])
+@admin_required
+def admin_api_add_food_item():
+    data = request.get_json(silent=True) or {}
+    name = (data.get('name') or '').strip()
+    if not name:
+        return jsonify({'success': False, 'message': 'Item name is required'}), 400
+    try:
+        price = float(data.get('price') or 0)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'message': 'Valid price is required'}), 400
+    new_item = {
+        '_id': f"item_{int(datetime.now().timestamp() * 1000)}",
+        'name': name,
+        'description': (data.get('description') or '').strip() or 'Freshly prepared homestyle dish',
+        'size': (data.get('size') or '').strip() or '1 portion',
+        'price': price,
+        'meal_type': data.get('meal_type') if data.get('meal_type') in ('lunch', 'dinner') else 'lunch',
+        'cuisine_type': (data.get('cuisine_type') or 'north-indian').strip(),
+        'is_veg': bool(data.get('is_veg', True)),
+        'show_make_thali': bool(data.get('show_make_thali', True)),
+        'image_url': (data.get('image_url') or '').strip() or '/static/images/food-placeholder.svg',
+        'is_available': bool(data.get('is_available', True)),
+        'created_at': datetime.now(),
+    }
+    food_items_data.append(new_item)
+    upsert_record(DB_PATH, 'food_items', new_item)
+    _broadcast_admin_event('food_item_added', {'item': _serialize_doc(new_item), 'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'item': _serialize_doc(new_item), 'snapshot': _build_admin_snapshot()})
+
+
+@app.route('/admin/api/food-items/<item_id>', methods=['DELETE'])
+@admin_required
+def admin_api_delete_food_item(item_id):
+    global food_items_data
+    exists = any(f.get('_id') == item_id for f in food_items_data)
+    if not exists:
+        return jsonify({'success': False, 'message': 'Item not found'}), 404
+    food_items_data = [f for f in food_items_data if f.get('_id') != item_id]
+    delete_record(DB_PATH, 'food_items', item_id)
+    _broadcast_admin_event('food_item_deleted', {'item_id': item_id, 'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'snapshot': _build_admin_snapshot()})
+
+
+@app.route('/admin/api/offers', methods=['POST'])
+@admin_required
+def admin_api_add_offer():
+    data = request.get_json(silent=True) or {}
+    code = (data.get('code') or '').strip().upper()
+    title = (data.get('title') or '').strip()
+    if not code or not title:
+        return jsonify({'success': False, 'message': 'Title and promo code are required'}), 400
+    try:
+        discount_value = float(data.get('discount_value') or 0)
+        min_order = float(data.get('min_order') or 0)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'message': 'Invalid numeric value'}), 400
+    new_offer = {
+        '_id': f"offer_{int(datetime.now().timestamp() * 1000)}",
+        'title': title,
+        'description': (data.get('description') or '').strip() or title,
+        'code': code,
+        'discount_type': data.get('discount_type') if data.get('discount_type') in ('percentage', 'flat') else 'percentage',
+        'discount_value': discount_value,
+        'min_order': min_order,
+        'is_active': bool(data.get('is_active', True)),
+        'created_at': datetime.now(),
+    }
+    offers_data.append(new_offer)
+    upsert_record(DB_PATH, 'offers', new_offer)
+    _broadcast_admin_event('offer_added', {'offer': _serialize_doc(new_offer), 'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'offer': _serialize_doc(new_offer), 'snapshot': _build_admin_snapshot()})
+
+
+@app.route('/admin/api/offers/<offer_id>', methods=['DELETE'])
+@admin_required
+def admin_api_delete_offer(offer_id):
+    global offers_data
+    exists = any(o.get('_id') == offer_id for o in offers_data)
+    if not exists:
+        return jsonify({'success': False, 'message': 'Offer not found'}), 404
+    offers_data = [o for o in offers_data if o.get('_id') != offer_id]
+    delete_record(DB_PATH, 'offers', offer_id)
+    _broadcast_admin_event('offer_deleted', {'offer_id': offer_id, 'snapshot': _build_admin_snapshot()})
+    return jsonify({'success': True, 'snapshot': _build_admin_snapshot()})
 
 
 @app.route('/admin/api/live-events')
