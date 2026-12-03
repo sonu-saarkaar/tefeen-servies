@@ -34,8 +34,10 @@ import { OrdersScreen } from './src/screens/OrdersScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { MakeMyThaliApi } from './src/services/api';
 import {
+  APP_ENV,
   getDefaultApiUrl,
-  isLocalhostUrl,
+  isLocalOrLanUrl,
+  LOCAL_API_URL,
   PRODUCTION_API_URL,
 } from './src/config/env';
 import {
@@ -256,13 +258,18 @@ function App() {
 
   const syncFromBackend = useCallback(async (targetUrl: string) => {
     const candidates = Array.from(
-      new Set([
-        targetUrl,
-        'http://10.118.13.81:5050',
-        'http://127.0.0.1:5000',
-        'http://10.0.2.2:5000',
-        'http://10.118.13.81:5000',
-      ]),
+      new Set(
+        APP_ENV === 'production'
+          ? [targetUrl, PRODUCTION_API_URL]
+          : [
+              targetUrl,
+              LOCAL_API_URL,
+              'http://10.118.13.81:5050',
+              'http://127.0.0.1:5000',
+              'http://10.0.2.2:5000',
+              'http://10.118.13.81:5000',
+            ],
+      ),
     );
     for (const url of candidates) {
       try {
@@ -385,11 +392,12 @@ function App() {
         }
       }
 
-      const chosenUrl = __DEV__
-        ? savedApi || deviceInfo.defaultApiUrl || getDefaultApiUrl()
-        : savedApi && !isLocalhostUrl(savedApi)
-        ? savedApi
-        : PRODUCTION_API_URL;
+      const chosenUrl =
+        APP_ENV === 'production'
+          ? savedApi && !isLocalOrLanUrl(savedApi)
+            ? savedApi
+            : PRODUCTION_API_URL
+          : savedApi || deviceInfo.defaultApiUrl || getDefaultApiUrl();
       setApiUrl(chosenUrl);
       await Promise.all([
         syncFromBackend(chosenUrl),

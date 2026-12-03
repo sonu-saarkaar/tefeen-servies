@@ -1,15 +1,24 @@
 // Centralized API environment configuration.
-// In development (__DEV__ = true), the app connects to the local backend.
-// In production (__DEV__ = false), the app automatically uses PRODUCTION_API_URL.
+// Keep Local and Production environments cleanly separated.
+// Change APP_ENV to 'local' only when testing against a local Flask server.
 
-export const DEV_API_URL = 'http://10.0.2.2:5000';
-export const PRODUCTION_API_URL = 'https://api.makemythali.com';
+export type AppEnvironment = 'production' | 'local';
+
+export const APP_ENV: AppEnvironment = 'production';
+
+export const LOCAL_API_URL = 'http://10.0.2.2:5000';
+export const DEV_API_URL = LOCAL_API_URL;
+export const PRODUCTION_API_URL = 'https://makemythali-backend.onrender.com';
 
 export function getDefaultApiUrl(): string {
-  return __DEV__ ? DEV_API_URL : PRODUCTION_API_URL;
+  return APP_ENV === 'production' ? PRODUCTION_API_URL : LOCAL_API_URL;
 }
 
-export function isLocalhostUrl(url?: string | null): boolean {
+export function isLocalOrLanUrl(url?: string | null): boolean {
   if (!url) return false;
-  return /:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost)(:|\/|$)/i.test(url);
+  return /:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:|\/|$)/i.test(
+    url,
+  );
 }
+
+export const isLocalhostUrl = isLocalOrLanUrl;
